@@ -12,6 +12,7 @@ import { Sheet } from '@/components/layout/Sheet'
 import { StatBand } from '@/components/layout/StatBand'
 import { StatTile, toneDot } from '@/components/layout/StatTile'
 import { ConditionsSection, TileValue } from '@/components/cfunc/ConditionsSection'
+import { FlavorLogo } from '@/components/cfunc/FlavorLogo'
 import { ConfirmDeleteDialog } from '@/components/cfunc/ConfirmDeleteDialog'
 import { useCfuncFeatures, useDeletePool, useFunctions, usePool } from '@/hooks/useCfunc'
 import type { EnvVar } from '@/types/capp'
@@ -113,7 +114,10 @@ export const PoolDetailPage: React.FC = () => {
             title={pool.name}
             badges={
               <>
-                <Badge variant="info">{pool.flavor || 'custom runtime'}</Badge>
+                <Badge variant="secondary" className="gap-1.5 py-1 pl-1.5">
+                  <FlavorLogo flavor={pool.flavor} size="sm" bare />
+                  {pool.flavor || 'custom runtime'}
+                </Badge>
                 {pool.advanced && <Badge variant="default">custom settings</Badge>}
               </>
             }
@@ -149,7 +153,15 @@ export const PoolDetailPage: React.FC = () => {
               <TileValue main={<span className={TONE_TEXT[health.tone]}>{health.label}</span>} sub={health.detail} />
             </StatTile>
             <StatTile index={1} label="Flavor">
-              <TileValue main={pool.flavor || '—'} sub={pool.flavor ? undefined : 'The image matches no configured flavor'} />
+              <div className="mt-3 flex min-w-0 items-center gap-3">
+                <FlavorLogo flavor={pool.flavor} size="lg" />
+                <div className="min-w-0">
+                  <div className="truncate font-display text-[28px] font-medium leading-[1.2] text-text">{pool.flavor || '—'}</div>
+                  {!pool.flavor && (
+                    <div className="mt-1 truncate text-xs text-text-muted">The image matches no configured flavor</div>
+                  )}
+                </div>
+              </div>
             </StatTile>
             <StatTile index={2} label="Size">
               <TileValue

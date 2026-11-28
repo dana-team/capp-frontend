@@ -42,12 +42,17 @@ export const FormShell: React.FC<{
 /** One removable entry of a list field, e.g. a trigger or an env var. */
 export const ItemCard: React.FC<{
   title: string
+  /** Shown before the title, e.g. the trigger type's icon. */
+  icon?: React.ReactNode
   onRemove: () => void
   children: React.ReactNode
-}> = ({ title, onRemove, children }) => (
+}> = ({ title, icon, onRemove, children }) => (
   <div className="space-y-3 rounded-lg border border-border bg-background/40 p-4">
     <div className="flex items-center justify-between">
-      <span className="text-sm font-medium text-text-secondary">{title}</span>
+      <span className="inline-flex items-center gap-2 text-sm font-medium text-text-secondary">
+        {icon}
+        {title}
+      </span>
       <button
         type="button"
         onClick={onRemove}

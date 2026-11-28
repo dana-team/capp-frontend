@@ -5,11 +5,13 @@ import { StatBand } from '@/components/layout/StatBand'
 import { StatTile } from '@/components/layout/StatTile'
 import { ResourceListSheet, type ListColumn } from '@/components/cfunc/ResourceListSheet'
 import { ConfirmDeleteDialog } from '@/components/cfunc/ConfirmDeleteDialog'
+import { FlavorLabel, FlavorLogo, flavorBrand, flavorVars } from '@/components/cfunc/FlavorLogo'
 import { useNamespaceContext } from '@/context/NamespaceContext'
 import { useDeletePool, usePools } from '@/hooks/useCfunc'
 import type { PoolResponse } from '@/types/cfunc'
 import { poolHealth } from '@/utils/cfunc'
 import { relativeTime } from '@/utils/time'
+import { cn } from '@/lib/utils'
 
 const COLUMNS: ListColumn<PoolResponse>[] = [
   {
@@ -17,8 +19,8 @@ const COLUMNS: ListColumn<PoolResponse>[] = [
     sortValue: (p) => p.namespace, render: (p) => p.namespace,
   },
   {
-    key: 'flavor', label: 'Flavor', className: 'hidden w-20 shrink-0 sm:block',
-    sortValue: (p) => p.flavor, render: (p) => p.flavor || 'custom',
+    key: 'flavor', label: 'Flavor', className: 'hidden w-24 shrink-0 sm:block',
+    sortValue: (p) => p.flavor, render: (p) => <FlavorLabel flavor={p.flavor} />,
   },
   {
     key: 'size', label: 'Size', className: 'hidden w-20 shrink-0 lg:block',
@@ -95,9 +97,16 @@ export const PoolListPage: React.FC = () => {
             )}
             {stats.flavors.map(([flavor, n]) => (
               <li key={flavor} className="flex items-center gap-2 text-xs">
-                <span className="w-24 shrink-0 truncate font-mono text-text-secondary" title={flavor}>{flavor}</span>
+                <FlavorLogo flavor={flavor === 'custom' ? '' : flavor} size="sm" />
+                <span className="w-20 shrink-0 truncate font-mono text-text-secondary" title={flavor}>{flavor}</span>
                 <span className="h-[5px] flex-1 overflow-hidden rounded-full bg-border-subtle">
-                  <span className="block h-full rounded-full bg-primary/70" style={{ width: `${(n / maxFlavor) * 100}%` }} />
+                  <span
+                    className={cn(
+                      'block h-full rounded-full opacity-80',
+                      flavorBrand(flavor) ? 'bg-[var(--flavor)] dark:bg-[var(--flavor-dark)]' : 'bg-primary/70',
+                    )}
+                    style={{ width: `${(n / maxFlavor) * 100}%`, ...flavorVars(flavor) }}
+                  />
                 </span>
                 <span className="w-5 text-right tabular-nums text-text-muted">{n}</span>
               </li>

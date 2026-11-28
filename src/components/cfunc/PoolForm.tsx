@@ -17,6 +17,7 @@ import type { PoolRequest, PoolResponse } from '@/types/cfunc'
 import {
   AddButton, DNS_LABEL, DNS_LABEL_MESSAGE, FormShell, ItemCard, optionalInt, optionalIntMessage,
 } from './FormParts'
+import { FlavorLabel, FlavorPicker } from './FlavorLogo'
 
 const envSchema = z
   .object({
@@ -219,7 +220,7 @@ export const PoolForm: React.FC<PoolFormProps> = ({
   const size = useWatch({ control, name: 'size' })
   const poolSize = useWatch({ control, name: 'poolSize' })
 
-  const { data: flavors = [], error: flavorsError } = useFlavors()
+  const { data: flavors = [], error: flavorsError, isPending: flavorsLoading } = useFlavors()
   const { data: sizes = [] } = usePoolSizes()
 
   const hasAdvanced = Boolean(
@@ -239,7 +240,7 @@ export const PoolForm: React.FC<PoolFormProps> = ({
             title="Details"
             facts={[
               ['Namespace', namespace || '-'],
-              ['Flavor', flavor || '-'],
+              ['Flavor', flavor ? <FlavorLabel flavor={flavor} /> : '-'],
               ['Size', size || 'default'],
               ['Warm pods', poolSize || 'default'],
             ]}
@@ -254,7 +255,7 @@ export const PoolForm: React.FC<PoolFormProps> = ({
           </>
         }
       >
-        <Sheet as="section" className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6">
+        <Sheet as="section" className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-3 sm:p-6">
           <Input
             label="Name"
             required
@@ -263,21 +264,6 @@ export const PoolForm: React.FC<PoolFormProps> = ({
             error={errors.name?.message}
             placeholder="python-pool"
             {...register('name')}
-          />
-          <Controller
-            control={control}
-            name="flavor"
-            render={({ field }) => (
-              <SimpleSelect
-                label="Flavor"
-                required
-                placeholder="Select a runtime…"
-                options={withCurrent(flavors, field.value)}
-                value={field.value}
-                onChange={field.onChange}
-                error={errors.flavor?.message}
-              />
-            )}
           />
           <Controller
             control={control}
@@ -298,6 +284,21 @@ export const PoolForm: React.FC<PoolFormProps> = ({
             placeholder="3"
             error={errors.poolSize?.message}
             {...register('poolSize')}
+          />
+          <Controller
+            control={control}
+            name="flavor"
+            render={({ field }) => (
+              <FlavorPicker
+                required
+                className="sm:col-span-3"
+                flavors={withCurrent(flavors, field.value).map((o) => o.value)}
+                isLoading={flavorsLoading}
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.flavor?.message}
+              />
+            )}
           />
         </Sheet>
 

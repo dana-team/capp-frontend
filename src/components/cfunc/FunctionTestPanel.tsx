@@ -15,6 +15,9 @@ const codeCls = 'max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-lg
 
 const statusVariant = (code: number) => (code < 300 ? 'success' : code < 500 ? 'warning' : 'danger')
 
+/** "name · detail" for a native option. En spaces, because plain ones collapse into one. */
+const optionLabel = (name: string, detail?: string) => (detail ? `${name}\u2002·\u2002${detail}` : name)
+
 /** Sends one request through an http trigger of the function and shows the answer. */
 export const FunctionTestPanel: React.FC<{ fn: FunctionResponse }> = ({ fn }) => {
   const httpTriggers = fn.triggers.filter((t) => t.type === 'http')
@@ -60,7 +63,7 @@ export const FunctionTestPanel: React.FC<{ fn: FunctionResponse }> = ({ fn }) =>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_140px_auto] sm:items-end">
           <SimpleSelect
             label="Trigger"
-            options={httpTriggers.map((t) => ({ value: t.name, label: `${t.name}  ${t.fullPath ?? t.path ?? ''}` }))}
+            options={httpTriggers.map((t) => ({ value: t.name, label: optionLabel(t.name, t.fullPath ?? t.path) }))}
             value={trigger.name}
             onChange={setTriggerName}
           />

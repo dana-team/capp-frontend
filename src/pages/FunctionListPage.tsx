@@ -6,29 +6,52 @@ import { StatTile } from '@/components/layout/StatTile'
 import { ResourceListSheet, type ListColumn } from '@/components/cfunc/ResourceListSheet'
 import { ConfirmDeleteDialog } from '@/components/cfunc/ConfirmDeleteDialog'
 import { useNamespaceContext } from '@/context/NamespaceContext'
-import { useDeleteFunction, useFunctions } from '@/hooks/useCfunc'
+import { FlavorLogo } from '@/components/cfunc/FlavorLogo'
+import { TriggerIcon, markVars, triggerColor } from '@/components/cfunc/BrandMark'
+import { useDeleteFunction, useFunctions, usePools } from '@/hooks/useCfunc'
 import type { FunctionResponse } from '@/types/cfunc'
 import { functionHealth } from '@/utils/cfunc'
 import { relativeTime } from '@/utils/time'
 
-const triggerSummary = (f: FunctionResponse) => {
+/** Trigger counts by type, each after its icon: "[globe] 2  [clock] 1". */
+const triggerCounts = (f: FunctionResponse) => {
   const http = f.triggers.filter((t) => t.type === 'http').length
   const cron = f.triggers.length - http
-  return [http && `${http} http`, cron && `${cron} cron`].filter(Boolean).join(' · ') || 'none'
+  if (!f.triggers.length) return 'none'
+  return (
+    <span
+      className="inline-flex items-center gap-3"
+      title={[http && `${http} http`, cron && `${cron} cron`].filter(Boolean).join(' · ')}
+    >
+      {([['http', http], ['cron', cron]] as const).filter(([, n]) => n > 0).map(([type, n]) => (
+        <span key={type} className="inline-flex items-center gap-1">
+          <TriggerIcon type={type} size="sm" bare />
+          <span className="tabular-nums">{n}</span>
+        </span>
+      ))}
+    </span>
+  )
 }
 
-const COLUMNS: ListColumn<FunctionResponse>[] = [
+/** The columns; flavorOf names the flavor of a function's pool, when the pools are loaded. */
+const columns = (flavorOf: (f: FunctionResponse) => string | undefined): ListColumn<FunctionResponse>[] => [
   {
     key: 'namespace', label: 'Namespace', className: 'hidden w-36 shrink-0 md:block',
     sortValue: (f) => f.namespace, render: (f) => f.namespace,
   },
   {
     key: 'pool', label: 'Pool', className: 'hidden w-32 shrink-0 sm:block',
-    sortValue: (f) => f.pool, render: (f) => f.pool,
+    sortValue: (f) => f.pool,
+    render: (f) => (
+      <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+        <FlavorLogo flavor={flavorOf(f)} size="sm" bare />
+        <span className="truncate">{f.pool}</span>
+      </span>
+    ),
   },
   {
     key: 'triggers', label: 'Triggers', className: 'hidden w-28 shrink-0 lg:block',
-    sortValue: (f) => f.triggers.length, render: triggerSummary,
+    sortValue: (f) => f.triggers.length, render: triggerCounts,
   },
   {
     key: 'state', label: 'State', className: 'hidden w-28 shrink-0 sm:block',
@@ -44,6 +67,12 @@ export const FunctionListPage: React.FC = () => {
   const navigate = useNavigate()
   const { selectedNamespace } = useNamespaceContext()
   const { data: items, isPending: isLoading, error } = useFunctions(selectedNamespace)
+  const { data: pools } = usePools(selectedNamespace)
+  const flavorOf = useMemo(() => {
+    const byPool = new Map((pools ?? []).map((p) => [`${p.namespace}/${p.name}`, p.flavor]))
+    return (f: FunctionResponse) => byPool.get(`${f.namespace}/${f.pool}`)
+  }, [pools])
+  const listColumns = useMemo(() => columns(flavorOf), [flavorOf])
   const { mutateAsync: deleteFunction, isPending: isDeleting } = useDeleteFunction()
   const [deleteTarget, setDeleteTarget] = useState<FunctionResponse | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -63,6 +92,7 @@ export const FunctionListPage: React.FC = () => {
   }, [items])
   const loading = isLoading || !items
   const num = (n: number) => (loading ? '–' : n)
+  const maxTriggers = Math.max(stats.http, stats.cron, 1)
   const share = (n: number) => (stats.total ? n / stats.total : 0)
 
   const handleDelete = async () => {
@@ -85,14 +115,25 @@ export const FunctionListPage: React.FC = () => {
         <StatTile index={2} label="Building" tone="warning" value={num(stats.building)} share={share(stats.building)} />
         <StatTile index={3} label="Failed" tone="danger" value={num(stats.failed)} share={share(stats.failed)} />
         <StatTile index={4} label="Triggers" className="col-span-2">
-          <div className="mt-3 flex items-end gap-8">
-            {([['http', stats.http], ['cron', stats.cron]] as const).map(([label, n]) => (
-              <div key={label}>
-                <div className="font-display text-[40px] font-medium leading-none tabular-nums text-text">{num(n)}</div>
-                <div className="mt-3 font-mono text-xs text-text-muted">{label}</div>
-              </div>
-            ))}
-          </div>
+          <ul className="mt-3 space-y-1.5">
+            {loading ? (
+              <li className="text-xs text-text-muted">Loading…</li>
+            ) : (
+              ([['http', stats.http], ['cron', stats.cron]] as const).map(([type, n]) => (
+                <li key={type} className="flex items-center gap-2 text-xs">
+                  <TriggerIcon type={type} size="sm" />
+                  <span className="w-20 shrink-0 truncate font-mono text-text-secondary">{type}</span>
+                  <span className="h-[5px] flex-1 overflow-hidden rounded-full bg-border-subtle">
+                    <span
+                      className="block h-full rounded-full bg-[var(--mark)] opacity-80 dark:bg-[var(--mark-dark)]"
+                      style={{ width: `${(n / maxTriggers) * 100}%`, ...markVars(triggerColor(type)) }}
+                    />
+                  </span>
+                  <span className="w-5 text-right tabular-nums text-text-muted">{n}</span>
+                </li>
+              ))
+            )}
+          </ul>
         </StatTile>
       </StatBand>
 
@@ -103,10 +144,10 @@ export const FunctionListPage: React.FC = () => {
         items={items}
         isLoading={isLoading}
         error={error}
-        columns={COLUMNS}
+        columns={listColumns}
         subline={(f) => [f.source.url, f.source.path].filter(Boolean).join(' · ')}
         health={functionHealth}
-        searchText={(f) => `${f.pool} ${f.source.url}`}
+        searchText={(f) => `${f.pool} ${flavorOf(f) ?? ''} ${f.source.url}`}
         emptyDescription="A Function is code from a git repository that runs in a Pool, with the triggers that call it."
         onCreate={() => navigate('/functions/new')}
         onDelete={(f) => { setDeleteTarget(f); setDeleteError(null) }}
