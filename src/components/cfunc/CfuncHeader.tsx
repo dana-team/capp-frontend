@@ -11,13 +11,14 @@ import { BetaTag } from './BetaTag'
 export type CfuncView = 'functions' | 'pools'
 
 const VIEWS: { view: CfuncView; to: string; label: string }[] = [
-  { view: 'functions', to: '/functions', label: 'Functions' },
   { view: 'pools', to: '/pools', label: 'Pools' },
+  { view: 'functions', to: '/functions', label: 'Functions' },
 ]
 
 /**
- * Header of the one Functions tab: both create actions, and the switch between
- * its two lists. Each list keeps its own URL, so a view can be linked to.
+ * Header of the one Functions tab: the create action of the list shown, and
+ * the switch between its two lists. Each list keeps its own URL, so a view can
+ * be linked to.
  */
 export const CfuncHeader: React.FC<{ view: CfuncView }> = ({ view }) => {
   const navigate = useNavigate()
@@ -36,18 +37,17 @@ export const CfuncHeader: React.FC<{ view: CfuncView }> = ({ view }) => {
         badge={<BetaTag />}
         description={selectedNamespace ? `Namespace ${selectedNamespace}` : 'All namespaces'}
         actions={
-          <>
-            <Button variant={features.functions ? 'secondary' : 'primary'} onClick={() => navigate('/pools/new')}>
+          view === 'pools' ? (
+            <Button variant="primary" onClick={() => navigate('/pools/new')}>
               <PlusIcon size={14} />
               Create Pool
             </Button>
-            {features.functions && (
-              <Button variant="primary" onClick={() => navigate('/functions/new')}>
-                <PlusIcon size={14} />
-                Create Function
-              </Button>
-            )}
-          </>
+          ) : (
+            <Button variant="primary" onClick={() => navigate('/functions/new')}>
+              <PlusIcon size={14} />
+              Create Function
+            </Button>
+          )
         }
       />
 

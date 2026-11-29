@@ -164,6 +164,7 @@ export {
 export interface SimpleSelectOption {
   value: string
   label: string
+  disabled?: boolean
 }
 
 interface SimpleSelectProps {
@@ -240,7 +241,7 @@ export const SimpleSelect: React.FC<SimpleSelectProps> = ({
             </option>
           )}
           {options.map((opt) => (
-            <option key={opt.value} value={opt.value} className="bg-card text-text">
+            <option key={opt.value} value={opt.value} disabled={opt.disabled} className="bg-card text-text">
               {opt.label}
             </option>
           ))}
