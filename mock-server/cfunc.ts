@@ -338,11 +338,12 @@ export function registerCfuncRoutes({ route, send, error, hasNamespace }: CfuncD
     const fn = stored.response;
     const now = Date.now();
     send(ctx.res, 200, {
-      pods: [{
-        pod: `poolmgr-${fn.pool}-${fn.namespace}-${fn.uid?.slice(6, 14)}-x7k2p`,
-        lines: Array.from({ length: Math.min(lines, 12) }, (_, i) =>
+      // Three pods, so the logs panel shows its pod switcher.
+      pods: ['x7k2p', 'm4q9d', 'h2v8r'].map((suffix, p) => ({
+        pod: `poolmgr-${fn.pool}-${fn.namespace}-${fn.uid?.slice(6, 14)}-${suffix}`,
+        lines: Array.from({ length: Math.min(lines, 12 - p * 4) }, (_, i) =>
           `${new Date(now - (12 - i) * 5_000).toISOString()} INFO request ${i + 1} served by ${fn.name}`),
-      }],
+      })),
     });
   });
 }
