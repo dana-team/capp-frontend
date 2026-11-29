@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Controller, useFieldArray, useForm, useWatch, type Control } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -215,6 +215,10 @@ const withCurrent = (names: string[], current: string, missingNote = ' (not foun
   ...(current && !names.includes(current) ? [{ value: current, label: `${current}${missingNote}` }] : []),
 ]
 
+/** Values of the Pool select's extra entries; a Pool name is a DNS label, so they cannot clash. */
+const CREATE_POOL = '__create_pool__'
+const POOL_SEPARATOR = '__separator__'
+
 const TriggerCard: React.FC<{
   index: number
   control: Control<FunctionFormValues>
@@ -334,6 +338,7 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
   const secretVolumes = useFieldArray({ control, name: 'secretVolumes' })
   const configMapVolumes = useFieldArray({ control, name: 'configMapVolumes' })
   const name = useWatch({ control, name: 'name' })
+  const navigate = useNavigate()
   const pool = useWatch({ control, name: 'pool' })
   const sourceUrl = useWatch({ control, name: 'sourceUrl' })
 
@@ -402,14 +407,18 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
                   label="Pool"
                   required
                   placeholder="Select a Pool…"
-                  options={withCurrent((pools ?? []).map((p) => p.name), field.value).map((o) => {
-                    // A native option cannot show the logo, so it names the flavor.
-                    const flavor = pools?.find((p) => p.name === o.value)?.flavor
-                    return flavor ? { ...o, label: `${o.label}\u2002·\u2002${flavor}` } : o
-                  })}
+                  options={[
+                    ...withCurrent((pools ?? []).map((p) => p.name), field.value).map((o) => {
+                      // A native option cannot show the logo, so it names the flavor.
+                      const flavor = pools?.find((p) => p.name === o.value)?.flavor
+                      return flavor ? { ...o, label: `${o.label}\u2002·\u2002${flavor}` } : o
+                    }),
+                    ...(pools?.length ? [{ value: POOL_SEPARATOR, label: '──────────', disabled: true }] : []),
+                    { value: CREATE_POOL, label: '+ Create new Pool…' },
+                  ]}
                   leading={selectedPool && <FlavorLogo flavor={selectedPool.flavor} size="sm" bare />}
                   value={field.value}
-                  onChange={field.onChange}
+                  onChange={(v) => (v === CREATE_POOL ? navigate('/pools/new') : field.onChange(v))}
                   error={errors.pool?.message}
                 />
                 {noPools && (
