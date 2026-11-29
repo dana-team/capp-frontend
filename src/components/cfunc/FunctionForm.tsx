@@ -4,6 +4,7 @@ import { Controller, useFieldArray, useForm, useWatch, type Control } from 'reac
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Input } from '@/components/ui/input'
+import { InfoTip } from '@/components/ui/InfoTip'
 import { Button } from '@/components/ui/button'
 import { SimpleSelect } from '@/components/ui/select'
 import { Accordion } from '@/components/ui/accordion'
@@ -22,6 +23,19 @@ import { FlavorLabel, FlavorLogo } from './FlavorLogo'
 import { SourceLogo, TriggerIcon } from './BrandMark'
 
 const MAX_TRIGGERS = 10
+
+/** Short, plain explanations shown by the form's info buttons. */
+const FIELD_INFO = {
+  entrypoint: 'The function that runs on each request. For example, in Python, the entrypoint main.handler means the handler function in the file main.py.',
+  timeoutSeconds: 'How long one request can run before it is stopped.',
+  concurrency: 'The maximum number of pods that can run this function in parallel.',
+  requestsPerPod: 'How many requests one pod handles at the same time before another pod from the pool is used.',
+  idleTimeoutSeconds: 'How long a function pod can sit unused before it is removed.',
+  retainPods: 'How many function pods stay ready after traffic to the function stops, so the next request starts faster.',
+  specializationTimeoutSeconds: 'How long to wait for a pod to load your code before giving up.',
+  buildCommand: 'The command that builds your source code before it runs.',
+  onceOnly: 'Each pod serves one request and is then replaced by a fresh one, similar to a Kubernetes Job.',
+} as const
 const MAX_OBJECT_NAME = 63
 
 const triggerSchema = z.object({
@@ -331,7 +345,7 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
 
   const hasAdvanced = Boolean(
     initialValues &&
-      (initialValues.concurrency || initialValues.requestsPerPod || initialValues.idleTimeoutSeconds ||
+      (initialValues.timeoutSeconds || initialValues.concurrency || initialValues.requestsPerPod || initialValues.idleTimeoutSeconds ||
         initialValues.onceOnly || initialValues.retainPods || initialValues.specializationTimeoutSeconds ||
         initialValues.buildCommand),
   )
@@ -409,17 +423,10 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
           />
           <Input
             label="Entrypoint"
+            labelAddon={<InfoTip label="Entrypoint">{FIELD_INFO.entrypoint}</InfoTip>}
             className="font-mono"
             placeholder="main"
             {...register('entrypoint')}
-          />
-          <Input
-            label="Timeout (seconds)"
-            type="number"
-            min={1}
-            placeholder="60"
-            error={errors.timeoutSeconds?.message}
-            {...register('timeoutSeconds')}
           />
         </Sheet>
 
@@ -548,32 +555,44 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
           <SectionAccordion value="advanced" title="Advanced">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
+                label="Timeout (seconds)" type="number" min={1} max={300} placeholder="60"
+                labelAddon={<InfoTip label="Timeout">{FIELD_INFO.timeoutSeconds}</InfoTip>}
+                error={errors.timeoutSeconds?.message}
+                {...register('timeoutSeconds')}
+              />
+              <Input
                 label="Concurrency" type="number" min={1} placeholder="500"
+                labelAddon={<InfoTip label="Concurrency">{FIELD_INFO.concurrency}</InfoTip>}
                 error={errors.concurrency?.message}
                 {...register('concurrency')}
               />
               <Input
                 label="Requests per pod" type="number" min={1} placeholder="1"
+                labelAddon={<InfoTip label="Requests per pod">{FIELD_INFO.requestsPerPod}</InfoTip>}
                 error={errors.requestsPerPod?.message}
                 {...register('requestsPerPod')}
               />
               <Input
                 label="Idle timeout (seconds)" type="number" min={0} placeholder="120"
+                labelAddon={<InfoTip label="Idle timeout">{FIELD_INFO.idleTimeoutSeconds}</InfoTip>}
                 error={errors.idleTimeoutSeconds?.message}
                 {...register('idleTimeoutSeconds')}
               />
               <Input
                 label="Retain pods" type="number" min={0} placeholder="0"
+                labelAddon={<InfoTip label="Retain pods">{FIELD_INFO.retainPods}</InfoTip>}
                 error={errors.retainPods?.message}
                 {...register('retainPods')}
               />
               <Input
                 label="Specialization timeout (seconds)" type="number" min={1} placeholder="120"
+                labelAddon={<InfoTip label="Specialization timeout">{FIELD_INFO.specializationTimeoutSeconds}</InfoTip>}
                 error={errors.specializationTimeoutSeconds?.message}
                 {...register('specializationTimeoutSeconds')}
               />
               <Input
                 label="Build command"
+                labelAddon={<InfoTip label="Build command">{FIELD_INFO.buildCommand}</InfoTip>}
                 className="font-mono"
                 placeholder="build"
                 {...register('buildCommand')}
@@ -589,6 +608,7 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
                       onChange={field.onChange}
                       label="One request per pod"
                       hint="One request, then stops"
+                      labelAddon={<InfoTip label="One request per pod">{FIELD_INFO.onceOnly}</InfoTip>}
                     />
                   )}
                 />
