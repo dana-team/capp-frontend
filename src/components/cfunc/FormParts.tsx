@@ -86,7 +86,9 @@ export const Switch: React.FC<{
   onChange: (checked: boolean) => void
   label: string
   hint: string
-}> = ({ id, checked, onChange, label, hint }) => (
+  /** Shown right after the label, e.g. an InfoTip. */
+  labelAddon?: React.ReactNode
+}> = ({ id, checked, onChange, label, hint, labelAddon }) => (
   <div className="flex items-start gap-3 rounded-lg border border-border-subtle bg-background/40 px-3.5 py-3">
     <button
       type="button"
@@ -107,7 +109,10 @@ export const Switch: React.FC<{
       />
     </button>
     <div className="min-w-0">
-      <label htmlFor={id} className="cursor-pointer text-sm font-medium text-text-secondary">{label}</label>
+      <div className="flex items-center gap-1.5">
+        <label htmlFor={id} className="cursor-pointer text-sm font-medium text-text-secondary">{label}</label>
+        {labelAddon}
+      </div>
       <p className="mt-0.5 text-xs text-text-muted">{hint}</p>
     </div>
   </div>

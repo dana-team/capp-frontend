@@ -6,9 +6,11 @@ export interface InputProps extends React.ComponentProps<"input"> {
   label?: string
   error?: string
   hint?: string
+  /** Shown right after the label, e.g. an InfoTip. */
+  labelAddon?: React.ReactNode
 }
 
-const Input = ({ className, type, label, error, hint, required, id, ref, ...props }: InputProps) => {
+const Input = ({ className, type, label, error, hint, labelAddon, required, id, ref, ...props }: InputProps) => {
   const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-')
 
   const inputEl = (
@@ -33,17 +35,24 @@ const Input = ({ className, type, label, error, hint, required, id, ref, ...prop
     return inputEl
   }
 
+  const labelEl = label && (
+    <label
+      htmlFor={inputId}
+      className="font-sans text-sm font-medium text-text-secondary"
+    >
+      {label}
+      {required && <span className="text-danger ml-1">*</span>}
+    </label>
+  )
+
   return (
     <div className="flex flex-col gap-1.5">
-      {label && (
-        <label
-          htmlFor={inputId}
-          className="font-sans text-sm font-medium text-text-secondary"
-        >
-          {label}
-          {required && <span className="text-danger ml-1">*</span>}
-        </label>
-      )}
+      {labelEl && labelAddon ? (
+        <div className="flex items-center gap-1.5">
+          {labelEl}
+          {labelAddon}
+        </div>
+      ) : labelEl}
       {inputEl}
       {error && <p className="text-xs text-danger">{error}</p>}
       {hint && !error && <p className="text-xs text-text-muted">{hint}</p>}
