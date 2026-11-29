@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  ArrowsClockwiseIcon, CircleNotchIcon, GitBranchIcon, PencilSimpleIcon, TrashIcon, WarningCircleIcon,
+  ArrowsClockwiseIcon, CircleNotchIcon, PencilSimpleIcon, TrashIcon, WarningCircleIcon,
 } from '@phosphor-icons/react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -15,11 +15,14 @@ import { ConditionsSection, TileValue } from '@/components/cfunc/ConditionsSecti
 import { ConfirmDeleteDialog } from '@/components/cfunc/ConfirmDeleteDialog'
 import { FunctionLogsPanel } from '@/components/cfunc/FunctionLogsPanel'
 import { FunctionTestPanel } from '@/components/cfunc/FunctionTestPanel'
-import { useDeleteFunction, useFunction, useUpdateFunction } from '@/hooks/useCfunc'
+import { FlavorLogo } from '@/components/cfunc/FlavorLogo'
+import { SourceLogo, TriggerIcon, gitHost } from '@/components/cfunc/BrandMark'
+import { useDeleteFunction, useFunction, usePool, useUpdateFunction } from '@/hooks/useCfunc'
 import type { BuildStatus, FunctionResponse } from '@/types/cfunc'
 import { TONE_TEXT, functionHealth, isBuilding, toFunctionRequest, triggerTone } from '@/utils/cfunc'
 import { formatTimestamp, relativeTime } from '@/utils/time'
 import { cn } from '@/lib/utils'
+import { NO_AUTO_REFETCH } from '@/lib/query'
 
 const BUILD_LABEL: Record<BuildStatus, string> = {
   '': 'Not started',
@@ -58,7 +61,12 @@ const Triggers: React.FC<{ fn: FunctionResponse }> = ({ fn }) => (
           return (
             <tr key={t.name} className={rowCls}>
               <td className="px-3 py-2 align-top font-mono text-sm text-text">{t.name}</td>
-              <td className="px-3 py-2 align-top"><Badge variant="info">{t.type}</Badge></td>
+              <td className="px-3 py-2 align-top">
+                <span className="inline-flex items-center gap-2 font-mono text-sm text-text">
+                  <TriggerIcon type={t.type} size="sm" />
+                  {t.type}
+                </span>
+              </td>
               <td className="px-3 py-2 align-top">
                 {t.type === 'http' ? (
                   <div className="flex min-w-0 items-center gap-1">
@@ -91,6 +99,7 @@ export const FunctionDetailPage: React.FC = () => {
   const { namespace = '', name = '' } = useParams<{ namespace: string; name: string }>()
   const navigate = useNavigate()
   const { data: fn, isLoading, error } = useFunction(namespace, name)
+  const { data: pool } = usePool(namespace, fn?.pool ?? '', NO_AUTO_REFETCH)
   const { mutateAsync: deleteFunction, isPending: isDeleting } = useDeleteFunction()
   const { mutate: redeploy, isPending: isRedeploying, error: redeployError } = useUpdateFunction()
   const [showDelete, setShowDelete] = useState(false)
@@ -190,14 +199,19 @@ export const FunctionDetailPage: React.FC = () => {
               <TileValue main={<span className={TONE_TEXT[health.tone]}>{health.label}</span>} sub={health.detail} />
             </StatTile>
             <StatTile index={1} label="Pool">
-              <div className="mt-3 min-w-0">
-                <Link
-                  to={`/pools/${namespace}/${fn.pool}`}
-                  className="block truncate font-display text-[28px] font-medium leading-[1.2] text-text hover:text-primary"
-                >
-                  {fn.pool}
-                </Link>
-                <div className="mt-2 text-xs text-text-muted">timeout {fn.timeoutSeconds}s</div>
+              <div className="mt-3 flex min-w-0 items-center gap-3">
+                <FlavorLogo flavor={pool?.flavor} size="lg" />
+                <div className="min-w-0">
+                  <Link
+                    to={`/pools/${namespace}/${fn.pool}`}
+                    className="block truncate font-display text-[28px] font-medium leading-[1.2] text-text hover:text-primary"
+                  >
+                    {fn.pool}
+                  </Link>
+                  <div className="mt-1 truncate text-xs text-text-muted">
+                    {[pool?.flavor, `timeout ${fn.timeoutSeconds}s`].filter(Boolean).join(' · ')}
+                  </div>
+                </div>
               </div>
             </StatTile>
             <StatTile index={2} label="Triggers">
@@ -217,7 +231,10 @@ export const FunctionDetailPage: React.FC = () => {
             </StatTile>
           </StatBand>
 
-          <SectionSheet title={<><GitBranchIcon size={16} className="text-text-muted" /> Source</>}>
+          <SectionSheet
+            title={<><SourceLogo url={fn.source.url} size="sm" /> Source</>}
+            aside={gitHost(fn.source.url)?.label}
+          >
             <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="sm:col-span-2 lg:col-span-4">
                 <Fact label="Repository">

@@ -18,6 +18,8 @@ import { cn } from '@/lib/utils'
 import {
   AddButton, DNS_LABEL, DNS_LABEL_MESSAGE, FormShell, ItemCard, Switch, optionalInt, optionalIntMessage,
 } from './FormParts'
+import { FlavorLabel, FlavorLogo } from './FlavorLogo'
+import { SourceLogo, TriggerIcon } from './BrandMark'
 
 const MAX_TRIGGERS = 10
 const MAX_OBJECT_NAME = 63
@@ -209,7 +211,7 @@ const TriggerCard: React.FC<{
   const type = useWatch({ control, name: `triggers.${index}.type` })
   const path = useWatch({ control, name: `triggers.${index}.path` })
   return (
-    <ItemCard title={`Trigger ${index + 1}`} onRemove={onRemove}>
+    <ItemCard title={`Trigger ${index + 1}`} icon={<TriggerIcon type={type} size="sm" />} onRemove={onRemove}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Controller
           control={control}
@@ -319,6 +321,7 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
   const configMapVolumes = useFieldArray({ control, name: 'configMapVolumes' })
   const name = useWatch({ control, name: 'name' })
   const pool = useWatch({ control, name: 'pool' })
+  const sourceUrl = useWatch({ control, name: 'sourceUrl' })
 
   const { data: pools, error: poolsError } = usePools(namespace)
   const { data: secrets = [] } = useSecrets(namespace)
@@ -351,7 +354,7 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
             facts={[
               ['Namespace', namespace || '-'],
               ['Pool', pool || '-'],
-              ['Flavor', selectedPool?.flavor || '-'],
+              ['Flavor', selectedPool ? <FlavorLabel flavor={selectedPool.flavor} /> : '-'],
               ['Triggers', String(triggers.fields.length)],
             ]}
             note="Save can take one minute"
@@ -385,7 +388,12 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
                   label="Pool"
                   required
                   placeholder="Select a Pool…"
-                  options={withCurrent((pools ?? []).map((p) => p.name), field.value)}
+                  options={withCurrent((pools ?? []).map((p) => p.name), field.value).map((o) => {
+                    // A native option cannot show the logo, so it names the flavor.
+                    const flavor = pools?.find((p) => p.name === o.value)?.flavor
+                    return flavor ? { ...o, label: `${o.label}\u2002·\u2002${flavor}` } : o
+                  })}
+                  leading={selectedPool && <FlavorLogo flavor={selectedPool.flavor} size="sm" bare />}
                   value={field.value}
                   onChange={field.onChange}
                   error={errors.pool?.message}
@@ -416,7 +424,7 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
         </Sheet>
 
         <Accordion type="multiple" value={openSections} onValueChange={setOpenSections} className="flex flex-col gap-4">
-          <SectionAccordion value="source" title="Source">
+          <SectionAccordion value="source" title="Source" icon={<SourceLogo url={sourceUrl} size="sm" />}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <Input

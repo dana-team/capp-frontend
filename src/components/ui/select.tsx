@@ -179,6 +179,8 @@ interface SimpleSelectProps {
   id?: string
   name?: string
   className?: string
+  /** Shown inside the control before the selected label, e.g. an icon. */
+  leading?: React.ReactNode
 }
 
 export const SimpleSelect: React.FC<SimpleSelectProps> = ({
@@ -194,6 +196,7 @@ export const SimpleSelect: React.FC<SimpleSelectProps> = ({
   id,
   name,
   className,
+  leading,
 }) => {
   const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-')
 
@@ -209,6 +212,11 @@ export const SimpleSelect: React.FC<SimpleSelectProps> = ({
         </label>
       )}
       <div className="relative">
+        {leading && (
+          <span className="pointer-events-none absolute left-2.5 top-1/2 flex -translate-y-1/2 items-center">
+            {leading}
+          </span>
+        )}
         <select
           id={inputId}
           name={name}
@@ -222,6 +230,7 @@ export const SimpleSelect: React.FC<SimpleSelectProps> = ({
             error ? "border-danger focus:ring-danger focus:border-danger" : "border-border hover:border-text/40",
             !value && "text-text-muted",
             "disabled:opacity-50 disabled:cursor-not-allowed",
+            leading && "pl-9",
             className
           )}
         >
