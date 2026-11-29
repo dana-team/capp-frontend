@@ -1,5 +1,5 @@
-import React, { useEffect, useLayoutEffect } from 'react';
-import { MotionConfig } from 'motion/react';
+import React, { Suspense, useEffect, useLayoutEffect } from 'react';
+import { LazyMotion, MotionConfig } from 'motion/react';
 import { prewarmLandscape } from '@/components/landscape/InkLandscape';
 import {
   BrowserRouter,
@@ -9,30 +9,37 @@ import {
 } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { NamespaceProvider } from '@/context/NamespaceContext';
-import { LoginPage } from '@/pages/LoginPage';
-import { CappListPage } from '@/pages/CappListPage';
-import { CreateCappPage } from '@/pages/CreateCappPage';
-import { EditCappPage } from '@/pages/EditCappPage';
-import { CappRevisionsPage } from '@/pages/CappRevisionsPage';
-import { CappDetailPage } from '@/pages/CappDetailPage';
 import { useAuthStore } from '@/store/auth';
 import { useThemeStore } from '@/store/theme';
-import { ConfigMapListPage } from '@/pages/ConfigMapListPage';
-import { ConfigMapDetailPage } from '@/pages/ConfigMapDetailPage';
-import { CreateConfigMapPage } from '@/pages/CreateConfigMapPage';
-import { EditConfigMapPage } from '@/pages/EditConfigMapPage';
-import { SecretListPage } from '@/pages/SecretListPage';
-import { SecretDetailPage } from '@/pages/SecretDetailPage';
-import { CreateSecretPage } from '@/pages/CreateSecretPage';
-import { EditSecretPage } from '@/pages/EditSecretPage';
-import { FunctionListPage } from '@/pages/FunctionListPage';
-import { FunctionDetailPage } from '@/pages/FunctionDetailPage';
-import { CreateFunctionPage } from '@/pages/CreateFunctionPage';
-import { EditFunctionPage } from '@/pages/EditFunctionPage';
-import { PoolListPage } from '@/pages/PoolListPage';
-import { PoolDetailPage } from '@/pages/PoolDetailPage';
-import { CreatePoolPage } from '@/pages/CreatePoolPage';
-import { EditPoolPage } from '@/pages/EditPoolPage';
+import { page, prefetchPages } from '@/lib/lazyPage';
+
+// Every page is its own chunk; the first one shown is the only one on the critical path,
+// and the rest are fetched once the browser is idle so later navigation never waits.
+const LoginPage = page(() => import('@/pages/LoginPage'), 'LoginPage');
+const CappListPage = page(() => import('@/pages/CappListPage'), 'CappListPage');
+const CreateCappPage = page(() => import('@/pages/CreateCappPage'), 'CreateCappPage');
+const EditCappPage = page(() => import('@/pages/EditCappPage'), 'EditCappPage');
+const CappRevisionsPage = page(() => import('@/pages/CappRevisionsPage'), 'CappRevisionsPage');
+const CappDetailPage = page(() => import('@/pages/CappDetailPage'), 'CappDetailPage');
+const ConfigMapListPage = page(() => import('@/pages/ConfigMapListPage'), 'ConfigMapListPage');
+const ConfigMapDetailPage = page(() => import('@/pages/ConfigMapDetailPage'), 'ConfigMapDetailPage');
+const CreateConfigMapPage = page(() => import('@/pages/CreateConfigMapPage'), 'CreateConfigMapPage');
+const EditConfigMapPage = page(() => import('@/pages/EditConfigMapPage'), 'EditConfigMapPage');
+const SecretListPage = page(() => import('@/pages/SecretListPage'), 'SecretListPage');
+const SecretDetailPage = page(() => import('@/pages/SecretDetailPage'), 'SecretDetailPage');
+const CreateSecretPage = page(() => import('@/pages/CreateSecretPage'), 'CreateSecretPage');
+const EditSecretPage = page(() => import('@/pages/EditSecretPage'), 'EditSecretPage');
+const FunctionListPage = page(() => import('@/pages/FunctionListPage'), 'FunctionListPage');
+const FunctionDetailPage = page(() => import('@/pages/FunctionDetailPage'), 'FunctionDetailPage');
+const CreateFunctionPage = page(() => import('@/pages/CreateFunctionPage'), 'CreateFunctionPage');
+const EditFunctionPage = page(() => import('@/pages/EditFunctionPage'), 'EditFunctionPage');
+const PoolListPage = page(() => import('@/pages/PoolListPage'), 'PoolListPage');
+const PoolDetailPage = page(() => import('@/pages/PoolDetailPage'), 'PoolDetailPage');
+const CreatePoolPage = page(() => import('@/pages/CreatePoolPage'), 'CreatePoolPage');
+const EditPoolPage = page(() => import('@/pages/EditPoolPage'), 'EditPoolPage');
+
+// Animation features are fetched after first paint; `m` components render statically until then.
+const loadMotionFeatures = () => import('@/lib/motionFeatures').then((mod) => mod.default);
 
 const ProtectedLayout: React.FC = () => {
   const { isAuthenticated } = useAuthStore();
@@ -58,13 +65,15 @@ const App: React.FC = () => {
   // Only schedules async work; no DOM reads/writes, so it must not block paint.
   useEffect(() => {
     prewarmLandscape();
+    prefetchPages();
   }, []);
 
   return (
+    <LazyMotion features={loadMotionFeatures} strict>
     <MotionConfig reducedMotion="user">
     <BrowserRouter>
       <Routes>
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login" element={<Suspense fallback={null}><LoginPage /></Suspense>} />
         <Route element={<ProtectedLayout />}>
           <Route path="/" element={<Navigate to="/capps" replace />} />
           <Route path="/capps" element={<CappListPage />} />
@@ -93,6 +102,7 @@ const App: React.FC = () => {
       </Routes>
     </BrowserRouter>
     </MotionConfig>
+    </LazyMotion>
   );
 };
 

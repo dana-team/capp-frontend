@@ -150,7 +150,25 @@ let worker: Worker | null = null;
 let nextId = 1;
 const waiting = new Map<number, Waiter>();
 
+/**
+ * The worker holds the generator state and several full-resolution canvases. Once every tile
+ * in view is cached it has nothing to do, so it is terminated after a quiet spell and its
+ * memory returned; a later request simply starts a new one.
+ */
+const WORKER_IDLE_MS = 15_000;
+let idleTimer = 0;
+const scheduleIdleStop = () => {
+  window.clearTimeout(idleTimer);
+  idleTimer = window.setTimeout(() => {
+    if (!worker || inFlight > 0 || queue.length > 0) return;
+    worker.terminate();
+    worker = null;
+    renderedHere.clear(); // its small copies are gone with it
+  }, WORKER_IDLE_MS);
+};
+
 const getWorker = (): Worker => {
+  window.clearTimeout(idleTimer);
   if (worker) return worker;
   const w = new Worker(new URL('./landscape.worker.ts', import.meta.url), { type: 'module' });
   w.onmessage = (e: MessageEvent<WorkerResponse>) => {
@@ -212,6 +230,7 @@ const done = (job: Job) => {
   inFlight = Math.max(0, inFlight - 1);
   if (job.lazy) lazyInFlight = Math.max(0, lazyInFlight - 1);
   queueMicrotask(pump);
+  if (inFlight === 0 && queue.length === 0) scheduleIdleStop();
 };
 
 const submit = (
@@ -244,7 +263,7 @@ const inflight = new Map<string, Promise<Blob>>();
 const renderedHere = new Set<string>();
 // Recently produced / read tiles, so remounts and quick re-requests never regenerate.
 const recent = new Map<string, Blob>();
-const MEMORY_TILES = 32;
+const MEMORY_TILES = 16;
 const remember = (key: string, blob: Blob) => {
   recent.delete(key);
   recent.set(key, blob);

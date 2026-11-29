@@ -10,9 +10,9 @@
  *    (react-router syntax, e.g. '/capps/:namespace/:name') to DASHBOARD_ROUTES
  *    below and build the page from PageHeader / StatBand / Sheet.
  */
-import React, { useRef } from 'react'
+import React, { Suspense, useRef } from 'react'
 import { Outlet, matchPath, useLocation } from 'react-router-dom'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, m } from 'motion/react'
 import { TopBar } from './TopBar'
 import { Sheet } from './Sheet'
 import { ScrollContainerContext } from './ScrollContainer'
@@ -84,7 +84,7 @@ export const AppShell: React.FC = () => {
       <main ref={mainRef} className="absolute inset-0 z-[1] overflow-y-auto">
         <ScrollContainerContext.Provider value={mainRef}>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div
+          <m.div
             key={location.pathname}
             variants={pageVariants}
             initial="initial"
@@ -95,8 +95,10 @@ export const AppShell: React.FC = () => {
               dashboard ? 'max-w-[1360px]' : 'max-w-[1440px]'
             )}
           >
-            {dashboard ? <Outlet /> : <Sheet><Outlet /></Sheet>}
-          </motion.div>
+            <Suspense fallback={<div className="min-h-[60vh]" />}>
+              {dashboard ? <Outlet /> : <Sheet><Outlet /></Sheet>}
+            </Suspense>
+          </m.div>
         </AnimatePresence>
         </ScrollContainerContext.Provider>
       </main>

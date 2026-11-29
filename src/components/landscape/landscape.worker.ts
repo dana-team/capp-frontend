@@ -137,8 +137,9 @@ const drawMarkup = (ctx: Ctx, markup: string) => {
   }
 };
 
-// Rendered light canvases, so the lazily requested second theme of a tile is cheap.
-const LIGHT_CACHE_MAX = 6;
+// Rendered light canvases, so the lazily requested second theme of a tile is cheap. Each one
+// is a full-resolution raster (up to MAX_TILE_PIXELS * 4 bytes), so keep only the latest few.
+const LIGHT_CACHE_MAX = 3;
 const lightCache = new Map<string, Canvas>();
 const lightCanvas = (
   key: string,
@@ -169,7 +170,7 @@ const lightCanvas = (
 // Small copies of every rendered tile for the preview composite. Decoding a blob in a worker
 // is bounced through the main thread by some browsers, so the preview never decodes tiles.
 const SMALL_H = 480;
-const SMALL_MAX = 16;
+const SMALL_MAX = 9;
 const smalls = new Map<string, Canvas>();
 const rememberSmall = (key: string, src: Canvas) => {
   const w = Math.round((SMALL_H * TILE_W) / TILE_H);
@@ -246,6 +247,8 @@ const handleTile = async (req: TileRequest) => {
   const light = lightCanvas(key, `${seed}.${layer}.${index}`, markup, xmin, pxW, pxH);
   const source = theme === 'dark' ? invertedCopy(light) : light;
   const blob = await source.convertToBlob({ type, quality: 0.85 });
+  // The scratch raster is as large as a tile; let it go rather than hold it between requests.
+  scratch = null;
   post({ id, kind: 'raster', blob });
 };
 

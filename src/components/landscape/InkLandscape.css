@@ -83,15 +83,14 @@
   will-change: transform;
 }
 
-/* Each tile exists once per theme (both pre-rendered); the theme switch only cross-fades. */
+/* A tile shows the active theme; during a theme switch the two images cross-fade. */
 .ink-tile {
   position: absolute;
   top: 0;
   height: 100%;
   max-width: none;
   display: block;
-  /* Not exactly 0: the hidden theme stays painted/decoded, so the switch never decodes. */
-  opacity: 0.004;
+  opacity: 0;
   transition: opacity 0.4s ease-in-out 0.1s;
   user-select: none;
 }

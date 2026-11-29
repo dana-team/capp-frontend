@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { Moon, Sun } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { useThemeStore } from '@/store/theme';
@@ -29,7 +29,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className, size = 16 }
       style={{ width: size + 16, height: size + 16 }}
     >
       <AnimatePresence mode="wait" initial={false}>
-        <motion.span
+        <m.span
           key={dark ? 'moon' : 'sun'}
           className="inline-flex"
           initial={reduce ? false : { opacity: 0, rotate: dark ? -60 : 60, scale: 0.7 }}
@@ -38,7 +38,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className, size = 16 }
           transition={{ duration: reduce ? 0 : 0.18, ease: 'easeOut' }}
         >
           {dark ? <Moon size={size} weight="regular" /> : <Sun size={size} weight="regular" />}
-        </motion.span>
+        </m.span>
       </AnimatePresence>
     </button>
   );

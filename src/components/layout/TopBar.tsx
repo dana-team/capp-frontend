@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import {
   SignOutIcon, ShippingContainerIcon,
   BookOpenTextIcon, KeyIcon,
@@ -44,7 +44,7 @@ const Seal: React.FC = () => (
 
 /** Irregular brush stroke laid under the active link; shared layoutId makes it glide. */
 const BrushMarker: React.FC = () => (
-  <motion.span
+  <m.span
     layoutId="nav-brush"
     aria-hidden="true"
     className="pointer-events-none absolute -bottom-[3px] left-2.5 right-2.5 h-[5px] text-primary"
@@ -56,7 +56,7 @@ const BrushMarker: React.FC = () => (
         fill="currentColor"
       />
     </svg>
-  </motion.span>
+  </m.span>
 )
 
 const SectionLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
