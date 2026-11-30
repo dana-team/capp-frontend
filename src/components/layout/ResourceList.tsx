@@ -1,6 +1,5 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'motion/react'
 import { cn } from '@/lib/utils'
 import { toneDot, type Tone } from './StatTile'
 
@@ -55,11 +54,9 @@ export const ResourceRow: React.FC<ResourceRowProps> = ({
   )
 
   return (
-    <motion.li
-      initial={{ opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, delay: index < 12 ? index * 0.02 : 0, ease: [0.16, 1, 0.3, 1] }}
-      className={cn('group relative', selectable && 'flex')}
+    <li
+      style={index > 0 && index < 12 ? { animationDelay: `${index * 20}ms` } : undefined}
+      className={cn('row-in group relative', selectable && 'flex')}
     >
       {selectable && (
         <label className="flex w-10 shrink-0 cursor-pointer items-center justify-center">
@@ -87,6 +84,6 @@ export const ResourceRow: React.FC<ResourceRowProps> = ({
           {actions}
         </div>
       )}
-    </motion.li>
+    </li>
   )
 }

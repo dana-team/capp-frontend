@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { DiffEditor } from '@monaco-editor/react'
+import { CodeDiffEditor } from '@/components/editor'
 import {
   ArrowArcLeftIcon, ArrowLeftIcon, CircleNotchIcon, ClockCounterClockwiseIcon, WarningCircleIcon,
 } from '@phosphor-icons/react'
@@ -15,9 +15,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { DetailCrumbs, DetailHeader } from '@/components/layout/DetailParts'
 import { Sheet } from '@/components/layout/Sheet'
-import { defineInkThemes } from '@/components/capps/CappYamlEditor'
 import { useCapp, useCappRevisions, useRollbackCapp } from '@/hooks/useCapps'
-import { useThemeStore } from '@/store/theme'
 import { CappRevisionResponse, WarningNavState } from '@/types/capp'
 import { changedFields, templateYaml } from '@/utils/cappRevisions'
 import { formatTimestamp, relativeTime } from '@/utils/time'
@@ -29,7 +27,6 @@ export const CappRevisionsPage: React.FC = () => {
   const { namespace = '', name = '' } = useParams<{ namespace: string; name: string }>()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const dark = useThemeStore((s) => s.dark)
 
   const { data: capp, isLoading: cappLoading, error: cappError } = useCapp(namespace, name)
   const { data: revisions, isLoading: revsLoading, error: revsError } = useCappRevisions(namespace, name)
@@ -211,32 +208,10 @@ export const CappRevisionsPage: React.FC = () => {
                   {diff.original === diff.modified && (
                     <p className="border-b border-border-subtle px-5 py-2 text-xs text-text-muted">No differences.</p>
                   )}
-                  <DiffEditor
+                  <CodeDiffEditor
                     height="min(70vh, 720px)"
-                    language="yaml"
                     original={diff.original}
                     modified={diff.modified}
-                    // Disposing models on unmount races the diff widget ("TextModel got
-                    // disposed before DiffEditorWidget model got reset"). Keep them, under
-                    // fixed paths so each mount reuses the same two models.
-                    originalModelPath="inmemory://capp-revisions/original.yaml"
-                    modifiedModelPath="inmemory://capp-revisions/modified.yaml"
-                    keepCurrentOriginalModel
-                    keepCurrentModifiedModel
-                    beforeMount={defineInkThemes}
-                    theme={dark ? 'ink-night' : 'rice-paper'}
-                    options={{
-                      readOnly: true,
-                      originalEditable: false,
-                      renderSideBySide: true,
-                      minimap: { enabled: false },
-                      fontSize: 13,
-                      fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-                      overviewRulerBorder: false,
-                      scrollBeyondLastLine: false,
-                      automaticLayout: true,
-                      wordWrap: 'on',
-                    }}
                   />
                 </Sheet>
               )}

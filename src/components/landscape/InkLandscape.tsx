@@ -42,7 +42,9 @@ const GLIDE_MS = 1200;
 const PTR_X = [3, 6, 10];
 const PTR_Y = [1.5, 3, 5];
 /** Preload the next tile when its left edge is within this fraction of a tile of the view. */
-const LOOKAHEAD = 0.6;
+const LOOKAHEAD = 0.3;
+/** How long the outgoing theme's tile stays after a theme switch (covers the CSS cross-fade). */
+const RELEASE_MS = 700;
 /** Safety net: start animating even if some tile never arrives. */
 const READY_TIMEOUT_MS = 9000;
 
@@ -174,7 +176,11 @@ function mistTexture(dark: boolean): string | null {
 
 // ---- tiled strip engine -------------------------------------------------------------------
 
-/** One tile position: a decoded image per theme, cross-faded by the `is-on` class. */
+/**
+ * One tile position: the decoded image of the active theme. During a theme switch the old
+ * theme's image stays until the new one is decoded and has faded in, then it is released,
+ * so only one theme is ever held in memory.
+ */
 interface Tile {
   imgs: Partial<Record<Theme, HTMLImageElement>>;
   urls: Partial<Record<Theme, string>>;
@@ -262,19 +268,32 @@ export function InkLandscape({ variant, station = 0, className }: InkLandscapePr
     };
 
     // -- theme-aware tile display --
+    const releaseTheme = (tile: Tile, theme: Theme) => {
+      tile.imgs[theme]?.remove();
+      const url = tile.urls[theme];
+      if (url) URL.revokeObjectURL(url);
+      delete tile.imgs[theme];
+      delete tile.urls[theme];
+    };
     /** Show the active theme's image, or keep the other one until the active one is decoded. */
     const applyShown = (tile: Tile) => {
       const want = themeOf();
-      const pick = tile.imgs[want] ? want : tile.imgs[otherOf(want)] ? otherOf(want) : null;
+      const other = otherOf(want);
+      const pick = tile.imgs[want] ? want : tile.imgs[other] ? other : null;
       (['light', 'dark'] as Theme[]).forEach((t) => tile.imgs[t]?.classList.toggle('is-on', t === pick));
+      if (pick === want && tile.imgs[other]) {
+        window.setTimeout(() => {
+          if (alive && themeOf() === want) releaseTheme(tile, other);
+        }, RELEASE_MS);
+      }
     };
 
     // -- tile management --
     const dropTile = (layer: Layer, index: number) => {
       const tile = layer.tiles.get(index);
       if (!tile) return;
-      for (const img of Object.values(tile.imgs)) img.remove();
-      for (const url of Object.values(tile.urls)) if (url) URL.revokeObjectURL(url);
+      releaseTheme(tile, 'light');
+      releaseTheme(tile, 'dark');
       layer.tiles.delete(index);
     };
 
@@ -335,7 +354,8 @@ export function InkLandscape({ variant, station = 0, className }: InkLandscapePr
         if (idle && ahead > last) ensureVariant(layer, ahead, theme, false);
         ahead = Math.max(last, ahead);
       }
-      for (const index of Array.from(layer.tiles.keys())) {
+      // Deleting the current entry while iterating a Map is safe, and allocates nothing per frame.
+      for (const index of layer.tiles.keys()) {
         if (index < first || index > ahead) dropTile(layer, index);
       }
     };
@@ -346,17 +366,28 @@ export function InkLandscape({ variant, station = 0, className }: InkLandscapePr
       return false;
     };
 
-    // The inactive theme is produced lazily so a theme switch is only a cross-fade.
+    // The inactive theme's tiles are produced (and cached as compressed blobs) in the
+    // background, but never decoded, so a theme switch only decodes and cross-fades.
+    const warmed = new Set<string>();
+    let warming = false;
     const lazyOther = () => {
-      const other = otherOf(themeOf());
-      if (layers.some((l) => activePending(l) || l.pending.size > 0)) return; // one at a time
-      for (const layer of layers) {
-        for (const [index, tile] of layer.tiles) {
-          if (!tile.imgs[themeOf()]) continue;
-          if (!tile.imgs[other]) {
-            ensureVariant(layer, index, other, true);
-            return;
-          }
+      if (warming) return; // one at a time
+      const theme = themeOf();
+      const other = otherOf(theme);
+      if (layers.some((l) => l.pending.size > 0)) return;
+      for (let li = 0; li < layers.length; li++) {
+        for (const [index, tile] of layers[li].tiles) {
+          if (!tile.imgs[theme] || tile.imgs[other]) continue;
+          const key = `${li}.${index}.${other}`;
+          if (warmed.has(key)) continue;
+          warmed.add(key);
+          warming = true;
+          loadTile(li, index, other, true)
+            .catch(() => warmed.delete(key))
+            .finally(() => {
+              warming = false;
+            });
+          return;
         }
       }
     };
@@ -529,7 +560,8 @@ export function InkLandscape({ variant, station = 0, className }: InkLandscapePr
     };
     root.classList.toggle('ink-landscape--still', reduced);
 
-    // Theme switch: both variants are already decoded, so this is only a CSS cross-fade.
+    // Theme switch: the old theme stays shown until the new one is decoded (its blob is
+    // usually cached already), then they cross-fade and the old one is released.
     const themeObserver = new MutationObserver(() => {
       if (isDark() === dark) return;
       dark = isDark();

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { EyeIcon, WarningCircleIcon, CircleNotchIcon, EyeSlashIcon } from '@phosphor-icons/react'
 import { useAuthStore } from '@/store/auth'
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import { InkLandscape } from '@/components/landscape/InkLandscape'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { Button } from '@/components/ui/button'
@@ -202,7 +202,7 @@ export const LoginPage: React.FC = () => {
       <ThemeToggle size={16} className="absolute right-4 top-4 z-10 border-border bg-card sm:right-6 sm:top-6" />
 
       <div className="relative z-[1] flex min-h-screen items-center justify-center px-4 py-10 lg:justify-start lg:pl-[10vw]">
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
@@ -325,7 +325,7 @@ export const LoginPage: React.FC = () => {
           </form>
         )}
 
-        </motion.div>
+        </m.div>
       </div>
     </div>
   )

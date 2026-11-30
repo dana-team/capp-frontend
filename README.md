@@ -85,6 +85,7 @@ A stateful in-memory mock of `capp-backend` lives in `mock-server/`. It generate
 
 ```bash
 npm run mock        # mock backend on http://localhost:8080 (the default backend URL)
+npm run mock:watch  # same, restarting on mock-server changes (one more Node process, ~45 MB)
 npm run dev:mock    # mock backend + Vite dev server together
 npm run typecheck:mock
 ```

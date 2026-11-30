@@ -42,6 +42,17 @@
 }
 
 @layer utilities {
+  /* List rows rise in on mount. Plain CSS so long lists animate on the compositor, not in JS. */
+  @keyframes row-in {
+    from { opacity: 0; transform: translateY(4px); }
+  }
+  .row-in {
+    animation: row-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .row-in { animation: none; }
+  }
+
   /* Shimmer animation for skeletons */
   @keyframes shimmer {
     0%   { background-position: -200% center; }

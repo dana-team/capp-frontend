@@ -24,11 +24,17 @@ export function rangeWindow(range: MetricRange, now = Date.now()): { start: numb
   return { start: end - range.seconds, end }
 }
 
+// Intl formatters are costly to build and charts format hundreds of ticks per render,
+// so each one is built once and reused.
+const numberFormats = new Map<number, Intl.NumberFormat>()
+
 function trimNumber(value: number, digits: number): string {
-  return value.toLocaleString(undefined, {
-    maximumFractionDigits: digits,
-    minimumFractionDigits: 0,
-  })
+  let fmt = numberFormats.get(digits)
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: digits, minimumFractionDigits: 0 })
+    numberFormats.set(digits, fmt)
+  }
+  return fmt.format(value)
 }
 
 export function formatMetricValue(value: number, unit: string): string {
@@ -52,13 +58,13 @@ export function formatAxisTick(value: number, unit: string): string {
   return trimNumber(value, 1)
 }
 
+const dayTimeFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
+
 export function formatChartTime(unixSeconds: number, spanSeconds: number): string {
   const date = new Date(unixSeconds * 1000)
   if (!Number.isFinite(date.getTime())) return ''
-  if (spanSeconds >= 24 * 60 * 60) {
-    return date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-  }
-  return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  return (spanSeconds >= 24 * 60 * 60 ? dayTimeFormat : timeFormat).format(date)
 }
 
 function seriesLegend(

@@ -1,5 +1,5 @@
 import React from 'react'
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import { cn } from '@/lib/utils'
 import { Sheet } from './Sheet'
 
@@ -26,7 +26,7 @@ interface StatTileProps {
   className?: string
 }
 
-const MotionSheet = motion.create(Sheet)
+const MotionSheet = m.create(Sheet)
 
 /** A floating paper tile: one number and its label. */
 export const StatTile: React.FC<StatTileProps> = ({

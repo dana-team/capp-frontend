@@ -24,7 +24,7 @@ export const FormLayout: React.FC<{
           {error}
         </div>
       )}
-      <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-border bg-card/90 px-3 py-2 shadow-[0_18px_50px_-18px_hsl(var(--text)/0.45)] backdrop-blur-md">
+      <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-border bg-card/95 px-3 py-2 shadow-[0_18px_50px_-18px_hsl(var(--text)/0.45)]">
         {actions}
       </div>
     </div>

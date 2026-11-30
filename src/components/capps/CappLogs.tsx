@@ -76,12 +76,15 @@ function download(entries: LogEntry[], fileName: string): void {
   URL.revokeObjectURL(url)
 }
 
+// Off-screen rows skip style, layout and paint, so a full buffer of lines stays cheap to append to.
+const ROW_CLS = '[content-visibility:auto] [contain-intrinsic-size:auto_1.25rem]'
+
 const LogRow: React.FC<{ entry: LogEntry; pods: LogPod[]; showPod: boolean; showTime: boolean }> = React.memo(
   ({ entry, pods, showPod, showTime }) => {
     if (entry.kind !== 'line') {
       const tone = entry.kind === 'error' ? 'text-danger' : entry.kind === 'notice' ? 'text-warning' : 'text-text-muted'
       return (
-        <div className={cn('flex gap-3 py-0.5 italic', tone)}>
+        <div className={cn(ROW_CLS, 'flex gap-3 py-0.5 italic', tone)}>
           <span aria-hidden>—</span>
           <span className="min-w-0 break-words">
             {entry.pod && <span className={podColor(entry.pod, pods)} title={entry.pod}>{shortPodName(entry.pod)} </span>}
@@ -91,7 +94,7 @@ const LogRow: React.FC<{ entry: LogEntry; pods: LogPod[]; showPod: boolean; show
       )
     }
     return (
-      <div className="flex gap-3 py-px hover:bg-background/40">
+      <div className={cn(ROW_CLS, 'flex gap-3 py-px hover:bg-background/40')}>
         {showTime && (
           <span className="w-[6.5rem] shrink-0 tabular-nums text-text-muted" title={entry.timestamp}>
             {formatTime(entry.timestamp)}

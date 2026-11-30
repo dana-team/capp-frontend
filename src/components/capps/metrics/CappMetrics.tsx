@@ -1,46 +1,17 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { CircleNotchIcon } from '@phosphor-icons/react'
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { isMetricsUnavailable } from '@/api/metrics'
 import { SectionSheet } from '@/components/layout/DetailParts'
 import { Button } from '@/components/ui/button'
 import { useCappMetricRange, useCappMetrics } from '@/hooks/useCappMetrics'
+import MetricLineChart from './MetricLineChart'
 import type { MetricInfo } from '@/types/metrics'
 import {
   METRIC_RANGES,
   type MetricRange,
-  formatAxisTick,
-  formatChartTime,
-  formatMetricValue,
   pointsForChart,
   seriesFromResponse,
 } from '@/utils/metricSeries'
-
-const SERIES_TOKENS = ['--primary', '--warning', '--success', '--danger'] as const
-
-function readToken(token: string, fallback: string): string {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim()
-  return raw ? `hsl(${raw})` : fallback
-}
-
-function useChartTheme() {
-  const read = () => ({
-    series: SERIES_TOKENS.map((token) => readToken(token, 'hsl(166 39% 55%)')),
-    grid: readToken('--border-subtle', 'hsl(167 13% 14%)'),
-    axis: readToken('--border', 'hsl(168 12% 17%)'),
-    tick: readToken('--text-muted', 'hsl(168 7% 56%)'),
-    popover: readToken('--popover', 'hsl(171 11% 12%)'),
-    text: readToken('--text', 'hsl(160 15% 88%)'),
-  })
-  const [theme, setTheme] = useState(read)
-  useEffect(() => {
-    const update = () => setTheme(read())
-    const observer = new MutationObserver(update)
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-    return () => observer.disconnect()
-  }, [])
-  return theme
-}
 
 const MetricChart: React.FC<{
   namespace: string
@@ -48,7 +19,6 @@ const MetricChart: React.FC<{
   metric: MetricInfo
   range: MetricRange
 }> = ({ namespace, name, metric, range }) => {
-  const theme = useChartTheme()
   const result = useCappMetricRange(namespace, name, metric.name, range)
   const unit = metric.unit ?? ''
 
@@ -83,55 +53,7 @@ const MetricChart: React.FC<{
 
       {points.length > 0 && (
         <div className="h-[260px] w-full min-w-0" role="img" aria-label={`${metric.name} chart`}>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={points} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
-              <CartesianGrid stroke={theme.grid} vertical={false} />
-              <XAxis
-                dataKey="time"
-                type="number"
-                scale="linear"
-                domain={['dataMin', 'dataMax']}
-                tickFormatter={(value) => formatChartTime(Number(value), range.seconds)}
-                tick={{ fill: theme.tick, fontSize: 11 }}
-                stroke={theme.axis}
-                minTickGap={32}
-              />
-              <YAxis
-                tickFormatter={(value) => formatAxisTick(Number(value), unit)}
-                tick={{ fill: theme.tick, fontSize: 11 }}
-                stroke={theme.axis}
-                width={64}
-                domain={[0, 'auto']}
-                allowDecimals={unit !== 'pods'}
-              />
-              <Tooltip
-                contentStyle={{
-                  background: theme.popover,
-                  border: `1px solid ${theme.axis}`,
-                  borderRadius: 3,
-                  fontSize: 12,
-                  color: theme.text,
-                }}
-                labelStyle={{ color: theme.tick }}
-                itemStyle={{ color: theme.text }}
-                labelFormatter={(label) => formatChartTime(Number(label), range.seconds)}
-                formatter={(value) => formatMetricValue(Number(value), unit)}
-              />
-              <Legend wrapperStyle={{ fontSize: 12, color: theme.tick }} />
-              {legends.map((legend, index) => (
-                <Line
-                  key={legend}
-                  type="monotone"
-                  dataKey={legend}
-                  stroke={theme.series[index % theme.series.length]}
-                  strokeWidth={2}
-                  dot={false}
-                  connectNulls
-                  isAnimationActive={false}
-                />
-              ))}
-            </LineChart>
-          </ResponsiveContainer>
+          <MetricLineChart points={points} legends={legends} unit={unit} range={range} />
         </div>
       )}
 
@@ -140,6 +62,29 @@ const MetricChart: React.FC<{
       )}
     </div>
   )
+}
+
+/**
+ * Mounts a chart (its query, polling and render) only once it comes near the viewport,
+ * so opening a Capp does not fetch or draw charts nobody has scrolled to.
+ */
+const WhenNearView: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const ref = useRef<HTMLDivElement>(null)
+  const [seen, setSeen] = useState(() => typeof IntersectionObserver === 'undefined')
+  useEffect(() => {
+    const el = ref.current
+    if (seen || !el) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setSeen(true)
+      },
+      { rootMargin: '200px 0px' },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [seen])
+  if (seen) return <>{children}</>
+  return <div ref={ref} className="h-[320px] rounded-lg border border-border-subtle" aria-hidden />
 }
 
 export const CappMetrics: React.FC<{ namespace: string; name: string }> = ({ namespace, name }) => {
@@ -182,13 +127,9 @@ export const CappMetrics: React.FC<{ namespace: string; name: string }> = ({ nam
       {items.length > 0 && (
         <div className="flex flex-col gap-4">
           {items.map((metric) => (
-            <MetricChart
-              key={metric.name}
-              namespace={namespace}
-              name={name}
-              metric={metric}
-              range={range}
-            />
+            <WhenNearView key={metric.name}>
+              <MetricChart namespace={namespace} name={name} metric={metric} range={range} />
+            </WhenNearView>
           ))}
         </div>
       )}

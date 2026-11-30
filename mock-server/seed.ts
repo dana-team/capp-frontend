@@ -2,7 +2,7 @@
  * Seed data for the mock store, generated with @faker-js/faker.
  * Usage: `const seed = seedStore(store)`; reproducible via MOCK_SEED or the `seed` argument.
  */
-import { faker } from '@faker-js/faker';
+import { faker } from '@faker-js/faker/locale/en';
 import type {
   BareCappResponse,
   CappResponse,
