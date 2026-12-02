@@ -8,6 +8,7 @@ import { SimpleSelect } from '@/components/ui/select'
 import { Accordion } from '@/components/ui/accordion'
 import { Sheet } from '@/components/layout/Sheet'
 import { AsideFacts } from '@/components/layout/FormLayout'
+import { InfoTip } from '@/components/ui/InfoTip'
 import { SectionAccordion } from '@/components/capps/sections/SectionAccordion'
 import { useFlavors, usePoolSizes } from '@/hooks/useCfunc'
 import { useSecrets } from '@/hooks/useSecrets'
@@ -36,6 +37,7 @@ const poolSchema = z
     flavor: z.string().min(1, 'Flavor is required'),
     size: z.string(),
     poolSize: z.string(),
+    terminationGracePeriodSeconds: z.string(),
     env: z.array(envSchema),
     buildImage: z.string(),
     buildCommand: z.string(),
@@ -47,12 +49,14 @@ const poolSchema = z
   .superRefine((v, ctx) => {
     const message = optionalIntMessage(v.poolSize, 0)
     if (message) ctx.addIssue({ code: 'custom', path: ['poolSize'], message })
+    const graceMessage = optionalIntMessage(v.terminationGracePeriodSeconds, 0)
+    if (graceMessage) ctx.addIssue({ code: 'custom', path: ['terminationGracePeriodSeconds'], message: graceMessage })
   })
 
 export type PoolFormValues = z.infer<typeof poolSchema>
 
 const EMPTY: PoolFormValues = {
-  name: '', flavor: '', size: '', poolSize: '', env: [],
+  name: '', flavor: '', size: '', poolSize: '', terminationGracePeriodSeconds: '', env: [],
   buildImage: '', buildCommand: '', cpuRequest: '', cpuLimit: '', memoryRequest: '', memoryLimit: '',
 }
 
@@ -63,6 +67,7 @@ export function poolToFormValues(pool: PoolResponse): PoolFormValues {
     flavor: pool.flavor,
     size: pool.size,
     poolSize: String(pool.poolSize),
+    terminationGracePeriodSeconds: String(pool.terminationGracePeriodSeconds),
     env: (pool.env ?? []).map((e) => {
       const secret = e.valueFrom?.secretKeyRef
       const configMap = e.valueFrom?.configMapKeyRef
@@ -103,6 +108,9 @@ export function formValuesToPoolRequest(v: PoolFormValues): PoolRequest {
     flavor: v.flavor,
     ...(v.size && { size: v.size }),
     ...(optionalInt(v.poolSize) !== undefined && { poolSize: optionalInt(v.poolSize) }),
+    ...(optionalInt(v.terminationGracePeriodSeconds) !== undefined && {
+      terminationGracePeriodSeconds: optionalInt(v.terminationGracePeriodSeconds),
+    }),
     ...(env.length > 0 && { env }),
     ...((buildImage || buildCommand || resources) && {
       advanced: {
@@ -334,6 +342,23 @@ export const PoolForm: React.FC<PoolFormProps> = ({
                   className="font-mono"
                   placeholder="build"
                   {...register('buildCommand')}
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Input
+                  label="Grace period (seconds)"
+                  type="number"
+                  min={0}
+                  placeholder="Backend default"
+                  labelAddon={
+                    <InfoTip label="Grace period">
+                      How long a stopping pod may finish the calls it is serving before it is killed. 0 kills it at once.
+                      Empty uses the backend default on create and keeps the current value on edit. The backend sets
+                      the maximum.
+                    </InfoTip>
+                  }
+                  error={errors.terminationGracePeriodSeconds?.message}
+                  {...register('terminationGracePeriodSeconds')}
                 />
               </div>
               <div className="flex flex-col gap-3">
