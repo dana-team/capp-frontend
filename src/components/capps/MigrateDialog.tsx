@@ -15,6 +15,7 @@ import { useAuthStore } from '@/store/auth';
 import { BackendApiError, isAccessDenied } from '@/api/client';
 import { cn } from '@/lib/utils';
 import type { MigrateResponse } from '@/types/capp';
+import { MigratedObjects } from '@/components/capps/MigratedObjects';
 
 interface MigrateDialogProps {
   open: boolean;
@@ -136,18 +137,7 @@ export const MigrateDialog: React.FC<MigrateDialogProps> = ({
               </div>
             )}
 
-            {result.copiedSecrets && result.copiedSecrets.length > 0 && (
-              <div className="text-sm">
-                <span className="text-text-secondary">Copied Secrets:</span>{' '}
-                <span className="font-mono text-text">{result.copiedSecrets.join(', ')}</span>
-              </div>
-            )}
-            {result.copiedConfigMaps && result.copiedConfigMaps.length > 0 && (
-              <div className="text-sm">
-                <span className="text-text-secondary">Copied ConfigMaps:</span>{' '}
-                <span className="font-mono text-text">{result.copiedConfigMaps.join(', ')}</span>
-              </div>
-            )}
+            <MigratedObjects {...result} />
 
             <DialogFooter className="gap-2 border-t border-border-subtle pt-4 sm:space-x-0">
               <Button variant="outline" onClick={() => handleClose(false)}>

@@ -20,6 +20,7 @@ import { getBackendUrl } from '@/lib/config';
 import { cn } from '@/lib/utils';
 import type { CappResponse } from '@/types/capp';
 import { refreshQueries } from '@/lib/query';
+import { MigratedObjects } from '@/components/capps/MigratedObjects';
 
 interface BatchResult {
   name: string;
@@ -33,6 +34,8 @@ interface BatchMigrateState {
   failedCount: number;
   copiedSecrets: string[];
   copiedConfigMaps: string[];
+  reusedSecrets: string[];
+  reusedConfigMaps: string[];
   targetCluster: string;
   targetNamespace: string;
 }
@@ -141,6 +144,8 @@ export const BatchMigrateDialog: React.FC<BatchMigrateDialogProps> = ({
     let failedCount = 0;
     const copiedSecrets = new Set<string>();
     const copiedConfigMaps = new Set<string>();
+    const reusedSecrets = new Set<string>();
+    const reusedConfigMaps = new Set<string>();
 
     for (const name of selectedNames) {
       const hostname = (hostnameMap[name] ?? '').trim();
@@ -154,6 +159,8 @@ export const BatchMigrateDialog: React.FC<BatchMigrateDialogProps> = ({
         results.push({ name, migrated: true, sourceDeleted: res.sourceDeleted });
         res.copiedSecrets?.forEach((s) => copiedSecrets.add(s));
         res.copiedConfigMaps?.forEach((m) => copiedConfigMaps.add(m));
+        res.reusedSecrets?.forEach((s) => reusedSecrets.add(s));
+        res.reusedConfigMaps?.forEach((m) => reusedConfigMaps.add(m));
       } catch (e) {
         results.push({
           name,
@@ -177,6 +184,9 @@ export const BatchMigrateDialog: React.FC<BatchMigrateDialogProps> = ({
       failedCount,
       copiedSecrets: [...copiedSecrets],
       copiedConfigMaps: [...copiedConfigMaps],
+      // One Capp of the batch may reuse what another one copied: list such an object once, as copied.
+      reusedSecrets: [...reusedSecrets].filter((s) => !copiedSecrets.has(s)),
+      reusedConfigMaps: [...reusedConfigMaps].filter((m) => !copiedConfigMaps.has(m)),
       targetCluster,
       targetNamespace,
     });
@@ -246,18 +256,7 @@ export const BatchMigrateDialog: React.FC<BatchMigrateDialogProps> = ({
               </TableBody>
             </Table>
 
-            {result.copiedSecrets && result.copiedSecrets.length > 0 && (
-              <div className="text-sm">
-                <span className="text-text-secondary">Copied Secrets:</span>{' '}
-                <span className="font-mono text-text">{result.copiedSecrets.join(', ')}</span>
-              </div>
-            )}
-            {result.copiedConfigMaps && result.copiedConfigMaps.length > 0 && (
-              <div className="text-sm">
-                <span className="text-text-secondary">Copied ConfigMaps:</span>{' '}
-                <span className="font-mono text-text">{result.copiedConfigMaps.join(', ')}</span>
-              </div>
-            )}
+            <MigratedObjects {...result} />
 
             <DialogFooter className="gap-2 border-t border-border-subtle pt-4 sm:space-x-0">
               <Button variant="outline" onClick={() => handleClose(false)}>
