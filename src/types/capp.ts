@@ -302,8 +302,14 @@ export interface MigrateResponse {
   targetCluster: string;
   targetNamespace: string;
   sourceDeleted: boolean;
+  /** Bound Secrets this request created on the target. */
   copiedSecrets?: string[];
+  /** Bound ConfigMaps this request created on the target. */
   copiedConfigMaps?: string[];
+  /** Bound Secrets already on the target, managed and with the same content, used as they are. */
+  reusedSecrets?: string[];
+  /** Bound ConfigMaps already on the target, managed and with the same content, used as they are. */
+  reusedConfigMaps?: string[];
   warnings?: Warning[];
 }
 

@@ -443,8 +443,8 @@ export class MockStore {
   }
 
   /**
-   * Copies a capp (and the secrets/configmaps it references, if missing on the target)
-   * to another cluster/namespace, optionally deleting the source.
+   * Copies a capp (and the secrets/configmaps it references, reusing ones already on the
+   * target with the same content) to another cluster/namespace, optionally deleting the source.
    */
   migrateCapp(cluster: string, ns: string, name: string, req: MigrateRequest): MigrateResult {
     const src = this.cluster(cluster);
@@ -479,6 +479,30 @@ export class MockStore {
       name: objectName,
     });
     const refs = referencedObjects(capp);
+    // Like the backend: a bound object already on the target with the same content is reused
+    // as it is; one with different content is a 409 before any write.
+    const sameJson = (a: unknown, b: unknown) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
+    const reusedSecrets: string[] = [];
+    const reusedConfigMaps: string[] = [];
+    for (const sn of refs.secrets) {
+      const s = src.secrets.get(key(ns, sn));
+      const there = dst.secrets.get(key(req.targetNamespace, sn));
+      if (!s || !there) continue;
+      if (there.type !== s.type || !sameJson(there.data, s.data)) {
+        return { ok: false, error: 'conflict', message: `secret "${sn}" already exists in target with different content` };
+      }
+      reusedSecrets.push(sn);
+    }
+    for (const cn of refs.configMaps) {
+      const m = src.configMaps.get(key(ns, cn));
+      const there = dst.configMaps.get(key(req.targetNamespace, cn));
+      if (!m || !there) continue;
+      if (!sameJson(there.data, m.data)) {
+        return { ok: false, error: 'conflict', message: `configmap "${cn}" already exists in target with different content` };
+      }
+      reusedConfigMaps.push(cn);
+    }
+
     const copiedSecrets: string[] = [];
     const copiedConfigMaps: string[] = [];
     for (const sn of refs.secrets) {
@@ -524,6 +548,8 @@ export class MockStore {
         sourceDeleted,
         ...(copiedSecrets.length ? { copiedSecrets } : {}),
         ...(copiedConfigMaps.length ? { copiedConfigMaps } : {}),
+        ...(reusedSecrets.length ? { reusedSecrets } : {}),
+        ...(reusedConfigMaps.length ? { reusedConfigMaps } : {}),
       },
     };
   }
