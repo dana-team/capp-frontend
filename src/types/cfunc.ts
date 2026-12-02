@@ -31,6 +31,8 @@ export interface PoolRequest {
   flavor: string;
   size?: string;
   poolSize?: number;
+  /** Seconds a stopping pod may finish its calls; 0 kills it at once. Omitted: backend default on create, kept on update. */
+  terminationGracePeriodSeconds?: number;
   env?: EnvVar[];
   advanced?: PoolAdvanced;
 }

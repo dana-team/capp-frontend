@@ -35,6 +35,8 @@ const ROUTER_URL = 'http://router.fission.mock';
 const BUILD_PENDING_MS = 3_000;
 const BUILD_RUNNING_MS = 9_000;
 const MAX_POOL_SIZE = 10;
+const DEFAULT_GRACE_SECONDS = 0;
+const MAX_GRACE_SECONDS = 360;
 const DNS_1123 = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
 
 const FLAVORS: Record<string, { image: string; builder?: string }> = {
@@ -83,6 +85,14 @@ function buildPool(ns: string, req: PoolRequest, existing?: PoolResponse): PoolR
   if (!size) return `size "${sizeName}" is not one of: ${Object.keys(SIZES).join(', ')}`;
   const poolSize = req.poolSize ?? 3;
   if (poolSize < 0 || poolSize > MAX_POOL_SIZE) return `poolSize must be between 0 and ${MAX_POOL_SIZE}`;
+  // Like the backend: a create without it gets the default, an update keeps the stored value
+  // (a stored 0 gets the default), and only the stored value may exceed the maximum.
+  const stored = existing?.terminationGracePeriodSeconds;
+  const grace = req.terminationGracePeriodSeconds ?? (stored ? stored : DEFAULT_GRACE_SECONDS);
+  if (grace < 0) return `terminationGracePeriodSeconds must be 0 or greater, got ${grace}`;
+  if (grace > MAX_GRACE_SECONDS && grace !== stored) {
+    return `terminationGracePeriodSeconds ${grace} is above the maximum of ${MAX_GRACE_SECONDS}`;
+  }
   if (req.advanced?.buildImage || req.advanced?.buildCommand) {
     return 'advanced.buildImage and advanced.buildCommand are not allowed: custom builds are disabled';
   }
@@ -106,7 +116,7 @@ function buildPool(ns: string, req: PoolRequest, existing?: PoolResponse): PoolR
     env: req.env,
     advanced: custom ? { resources: custom } : undefined,
     version: 3,
-    terminationGracePeriodSeconds: 360,
+    terminationGracePeriodSeconds: grace,
     status: {
       conditions: [{
         type: 'Ready', status: 'True', reason: 'EnvironmentReady',
