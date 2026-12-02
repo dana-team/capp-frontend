@@ -196,7 +196,11 @@ export const PoolDetailPage: React.FC = () => {
 
               {pool.env && pool.env.length > 0 && (
                 <div>
-                  <p className="mb-2 text-xs text-text-muted">Environment Variables ({pool.env.length})</p>
+                  <p className="text-xs text-text-muted">Environment Variables ({pool.env.length})</p>
+                  <p className="mb-2 mt-1 text-xs text-text-muted">
+                    Shared by every function that runs on this pool, so use them for settings that functions have in common,
+                    such as a database URI (<span className="font-mono">DB_URI</span>).
+                  </p>
                   <DataTable head={['Name', 'Value']}>
                     {pool.env.map((env) => (
                       <tr key={env.name} className={rowCls}>

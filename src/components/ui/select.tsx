@@ -182,6 +182,8 @@ interface SimpleSelectProps {
   className?: string
   /** Shown inside the control before the selected label, e.g. an icon. */
   leading?: React.ReactNode
+  /** Shown next to the label, e.g. an info tip. */
+  labelAddon?: React.ReactNode
 }
 
 export const SimpleSelect: React.FC<SimpleSelectProps> = ({
@@ -198,19 +200,23 @@ export const SimpleSelect: React.FC<SimpleSelectProps> = ({
   name,
   className,
   leading,
+  labelAddon,
 }) => {
   const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-')
 
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label
-          htmlFor={inputId}
-          className="font-sans text-sm font-medium text-text-secondary"
-        >
-          {label}
-          {required && <span className="text-danger ml-1">*</span>}
-        </label>
+        <div className="flex items-center gap-1.5">
+          <label
+            htmlFor={inputId}
+            className="font-sans text-sm font-medium text-text-secondary"
+          >
+            {label}
+            {required && <span className="text-danger ml-1">*</span>}
+          </label>
+          {labelAddon}
+        </div>
       )}
       <div className="relative">
         {leading && (

@@ -279,7 +279,12 @@ export const PoolForm: React.FC<PoolFormProps> = ({
             render={({ field }) => (
               <SimpleSelect
                 label="Size"
-                options={[{ value: '', label: 'Backend default' }, ...withCurrent(sizes, field.value)]}
+                labelAddon={
+                  <InfoTip label="Size">
+                    The CPU and memory each pool pod gets. Pick a larger size for heavier functions.
+                  </InfoTip>
+                }
+                options={[{ value: '', label: 'Default' }, ...withCurrent(sizes, field.value)]}
                 value={field.value}
                 onChange={field.onChange}
               />
@@ -287,6 +292,13 @@ export const PoolForm: React.FC<PoolFormProps> = ({
           />
           <Input
             label="Warm pods"
+            labelAddon={
+              <InfoTip label="Warm pods">
+                How many ready pods the pool keeps on standby. They only matter for the first load of a function (cold
+                start): a function takes a ready pod instead of waiting for a new one to start. They do not limit how
+                many pods a function can run, which is set on the function page.
+              </InfoTip>
+            }
             type="number"
             min={0}
             placeholder="3"
@@ -313,6 +325,10 @@ export const PoolForm: React.FC<PoolFormProps> = ({
         <Accordion type="multiple" value={openSections} onValueChange={setOpenSections} className="flex flex-col gap-4">
           <SectionAccordion value="environment" title="Environment variables">
             <div className="flex flex-col gap-3">
+              <p className="text-xs text-text-muted">
+                These variables are shared by every function that runs on this pool. Use them for settings that functions
+                have in common, such as a database URI (<span className="font-mono">DB_URI</span>).
+              </p>
               {env.fields.map((field, index) => (
                 <EnvRow
                   key={field.id}
@@ -349,12 +365,14 @@ export const PoolForm: React.FC<PoolFormProps> = ({
                   label="Grace period (seconds)"
                   type="number"
                   min={0}
-                  placeholder="Backend default"
+                  placeholder="Default"
                   labelAddon={
                     <InfoTip label="Grace period">
-                      How long a stopping pod may finish the calls it is serving before it is killed. 0 kills it at once.
-                      Empty uses the backend default on create and keeps the current value on edit. The backend sets
-                      the maximum.
+                      Only used when a pool pod is terminating, for example during a pool upgrade or scale down. It
+                      is how many seconds the pod gets to finish the requests it is already handling before it is
+                      stopped. Raise it if your functions run long tasks, for example a function that processes a
+                      large file for 60 seconds needs a grace period of at least 60. Set 0 to stop pods immediately.
+                      Leave empty to use the default on create and keep the current value on edit.
                     </InfoTip>
                   }
                   error={errors.terminationGracePeriodSeconds?.message}
