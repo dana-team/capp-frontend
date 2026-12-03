@@ -19,6 +19,10 @@ import {
   AddButton, DNS_LABEL, DNS_LABEL_MESSAGE, FormShell, ItemCard, optionalInt, optionalIntMessage,
 } from './FormParts'
 import { FlavorLabel, FlavorPicker } from './FlavorLogo'
+import { PoolResourcesDialog } from './PoolResourcesDialog'
+
+// Entry of the size list that opens the custom resources dialog; never stored as the size.
+const CUSTOM_RESOURCES = '__custom_resources__'
 
 const envSchema = z
   .object({
@@ -219,7 +223,7 @@ interface PoolFormProps {
 export const PoolForm: React.FC<PoolFormProps> = ({
   initialValues, onSubmit, isLoading, error, submitLabel, isEdit, onCancel, namespace,
 }) => {
-  const { register, control, handleSubmit, formState: { errors } } = useForm<PoolFormValues>({
+  const { register, control, handleSubmit, setValue, formState: { errors } } = useForm<PoolFormValues>({
     resolver: zodResolver(poolSchema),
     defaultValues: initialValues ?? EMPTY,
   })
@@ -227,14 +231,17 @@ export const PoolForm: React.FC<PoolFormProps> = ({
   const flavor = useWatch({ control, name: 'flavor' })
   const size = useWatch({ control, name: 'size' })
   const poolSize = useWatch({ control, name: 'poolSize' })
+  const customResources = useWatch({ control, name: ['cpuRequest', 'cpuLimit', 'memoryRequest', 'memoryLimit'] }).some(
+    (v) => v.trim() !== '',
+  )
+  const [resourcesOpen, setResourcesOpen] = useState(false)
 
   const { data: flavors = [], error: flavorsError, isPending: flavorsLoading } = useFlavors()
   const { data: sizes = [] } = usePoolSizes()
 
   const hasAdvanced = Boolean(
     initialValues &&
-      (initialValues.buildImage || initialValues.buildCommand || initialValues.cpuRequest ||
-        initialValues.cpuLimit || initialValues.memoryRequest || initialValues.memoryLimit),
+      (initialValues.buildImage || initialValues.buildCommand),
   )
   const [openSections, setOpenSections] = useState<string[]>(
     ['environment', ...(hasAdvanced ? ['advanced'] : [])],
@@ -249,7 +256,7 @@ export const PoolForm: React.FC<PoolFormProps> = ({
             facts={[
               ['Namespace', namespace || '-'],
               ['Flavor', flavor ? <FlavorLabel flavor={flavor} /> : '-'],
-              ['Size', size || 'default'],
+              ['Size', customResources ? 'custom' : size || 'default'],
               ['Warm pods', poolSize || 'default'],
             ]}
             note="Warm pods of one runtime"
@@ -279,14 +286,31 @@ export const PoolForm: React.FC<PoolFormProps> = ({
             render={({ field }) => (
               <SimpleSelect
                 label="Size"
-                options={[{ value: '', label: 'Backend default' }, ...withCurrent(sizes, field.value)]}
+                labelAddon={
+                  <InfoTip label="Size">
+                    The CPU and memory each pool pod gets. Pick a larger size for heavier functions, or choose
+                    Custom resources to set the CPU and memory yourself.
+                  </InfoTip>
+                }
+                options={[
+                  { value: '', label: 'Default' },
+                  ...withCurrent(sizes, field.value),
+                  { value: CUSTOM_RESOURCES, label: customResources ? 'Custom resources (set)…' : 'Custom resources…' },
+                ]}
                 value={field.value}
-                onChange={field.onChange}
+                onChange={(value) => (value === CUSTOM_RESOURCES ? setResourcesOpen(true) : field.onChange(value))}
               />
             )}
           />
           <Input
             label="Warm pods"
+            labelAddon={
+              <InfoTip label="Warm pods">
+                How many ready pods the pool keeps on standby. They only matter for the first load of a function (cold
+                start): a function takes a ready pod instead of waiting for a new one to start. They do not limit how
+                many pods a function can run, which is set on the function page.
+              </InfoTip>
+            }
             type="number"
             min={0}
             placeholder="3"
@@ -310,9 +334,22 @@ export const PoolForm: React.FC<PoolFormProps> = ({
           />
         </Sheet>
 
+        <PoolResourcesDialog
+          open={resourcesOpen}
+          onOpenChange={setResourcesOpen}
+          register={register}
+          onClear={() => {
+            for (const name of ['cpuRequest', 'cpuLimit', 'memoryRequest', 'memoryLimit'] as const) setValue(name, '')
+          }}
+        />
+
         <Accordion type="multiple" value={openSections} onValueChange={setOpenSections} className="flex flex-col gap-4">
           <SectionAccordion value="environment" title="Environment variables">
             <div className="flex flex-col gap-3">
+              <p className="text-xs text-text-muted">
+                These variables are shared by every function that runs on this pool. Use them for settings that functions
+                have in common, such as a database URI (<span className="font-mono">DB_URI</span>).
+              </p>
               {env.fields.map((field, index) => (
                 <EnvRow
                   key={field.id}
@@ -349,27 +386,19 @@ export const PoolForm: React.FC<PoolFormProps> = ({
                   label="Grace period (seconds)"
                   type="number"
                   min={0}
-                  placeholder="Backend default"
+                  placeholder="Default"
                   labelAddon={
                     <InfoTip label="Grace period">
-                      How long a stopping pod may finish the calls it is serving before it is killed. 0 kills it at once.
-                      Empty uses the backend default on create and keeps the current value on edit. The backend sets
-                      the maximum.
+                      Only used when a pool pod is terminating, for example during a pool upgrade or scale down. It
+                      is how many seconds the pod gets to finish the requests it is already handling before it is
+                      stopped. Raise it if your functions run long tasks, for example a function that processes a
+                      large file for 60 seconds needs a grace period of at least 60. Set 0 to stop pods immediately.
+                      Leave empty to use the default on create and keep the current value on edit.
                     </InfoTip>
                   }
                   error={errors.terminationGracePeriodSeconds?.message}
                   {...register('terminationGracePeriodSeconds')}
                 />
-              </div>
-              <div className="flex flex-col gap-3">
-                <span className="text-sm font-medium text-text-secondary">Custom resources</span>
-                <p className="-mt-2 text-xs text-text-muted">Empty keeps the size value</p>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Input label="CPU Request" className="font-mono" placeholder="e.g. 100m" {...register('cpuRequest')} />
-                  <Input label="CPU Limit" className="font-mono" placeholder="e.g. 500m" {...register('cpuLimit')} />
-                  <Input label="Memory Request" className="font-mono" placeholder="e.g. 128Mi" {...register('memoryRequest')} />
-                  <Input label="Memory Limit" className="font-mono" placeholder="e.g. 512Mi" {...register('memoryLimit')} />
-                </div>
               </div>
             </div>
           </SectionAccordion>

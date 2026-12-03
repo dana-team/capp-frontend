@@ -1,12 +1,11 @@
 import React, { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  CircleNotchIcon, CubeIcon, PencilSimpleIcon, TrashIcon, WarningCircleIcon,
+  CircleNotchIcon, PencilSimpleIcon, TrashIcon, WarningCircleIcon,
 } from '@phosphor-icons/react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { CopyButton } from '@/components/ui/CopyButton'
 import { DataTable, DetailCrumbs, DetailHeader, SectionSheet, rowCls } from '@/components/layout/DetailParts'
 import { Sheet } from '@/components/layout/Sheet'
 import { StatBand } from '@/components/layout/StatBand'
@@ -29,12 +28,11 @@ function envValue(env: EnvVar): string {
   return env.value ?? ''
 }
 
-const Fact: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div className="min-w-0">
-    <dt className="text-xs text-text-muted">{label}</dt>
-    <dd className="mt-0.5 break-all font-mono text-sm text-text">{children}</dd>
-  </div>
-)
+// Tiles start their value right under the label, so the values line up across the row.
+const TILE = 'justify-start'
+
+const quantityLine = (q?: { cpu?: string; memory?: string }) =>
+  [q?.cpu && `${q.cpu} cpu`, q?.memory].filter(Boolean).join(' · ')
 
 const PoolFunctions: React.FC<{ pool: PoolResponse }> = ({ pool }) => {
   const { data: functions, error } = useFunctions(pool.namespace)
@@ -149,68 +147,61 @@ export const PoolDetailPage: React.FC = () => {
           />
 
           <StatBand className="lg:grid-cols-5">
-            <StatTile index={0} label="State" tone={health.tone}>
+            <StatTile index={0} label="State" tone={health.tone} className={TILE}>
               <TileValue main={<span className={TONE_TEXT[health.tone]}>{health.label}</span>} sub={health.detail} />
             </StatTile>
-            <StatTile index={1} label="Flavor">
-              <div className="mt-3 flex min-w-0 items-center gap-3">
-                <FlavorLogo flavor={pool.flavor} size="lg" />
-                <div className="min-w-0">
+            <StatTile index={1} label="Flavor" className={TILE}>
+              <div className="mt-3 min-w-0">
+                <div className="flex h-[34px] min-w-0 items-center gap-3">
+                  <FlavorLogo flavor={pool.flavor} size="lg" />
                   <div className="truncate font-display text-[28px] font-medium leading-[1.2] text-text">{pool.flavor || '—'}</div>
-                  {!pool.flavor && (
-                    <div className="mt-1 truncate text-xs text-text-muted">The image matches no configured flavor</div>
-                  )}
                 </div>
+                {!pool.flavor && (
+                  <div className="mt-2 truncate text-xs text-text-muted">The image matches no configured flavor</div>
+                )}
               </div>
             </StatTile>
-            <StatTile index={2} label="Size">
+            <StatTile index={2} label="Size" className={TILE}>
               <TileValue
                 main={pool.size || 'custom'}
-                sub={[requests?.cpu && `${requests.cpu} cpu`, requests?.memory].filter(Boolean).join(' · ') || undefined}
+                sub={
+                  (requests || limits) && (
+                    <>
+                      <div>Requests: {quantityLine(requests) || '—'}</div>
+                      <div>Limits: {quantityLine(limits) || '—'}</div>
+                    </>
+                  )
+                }
               />
             </StatTile>
-            <StatTile index={3} label="Warm pods" value={pool.poolSize} />
-            <StatTile index={4} label="Created">
+            <StatTile index={3} label="Warm pods" className={TILE}>
+              <TileValue main={pool.poolSize} />
+            </StatTile>
+            <StatTile index={4} label="Created" className={TILE}>
               <TileValue main={relativeTime(pool.createdAt)} sub={formatTimestamp(pool.createdAt)} />
             </StatTile>
           </StatBand>
 
-          <SectionSheet title="Runtime">
-            <div className="flex flex-col gap-5">
-              <div>
-                <p className="mb-1 text-xs text-text-muted">Image</p>
-                <div className="flex items-center gap-1">
-                  <CubeIcon size={14} weight="duotone" className="shrink-0 text-text-muted" />
-                  <span className="min-w-0 break-all font-mono text-sm text-text">{pool.image}</span>
-                  <CopyButton text={pool.image} />
-                </div>
-              </div>
-              <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Fact label="Build image">{pool.builder?.image || 'None (no source build)'}</Fact>
-                <Fact label="Build command">{pool.builder?.command || '—'}</Fact>
-                <Fact label="Requests">{[requests?.cpu, requests?.memory].filter(Boolean).join(' / ') || '—'}</Fact>
-                <Fact label="Limits">{[limits?.cpu, limits?.memory].filter(Boolean).join(' / ') || '—'}</Fact>
-                <Fact label="Grace period">{pool.terminationGracePeriodSeconds}s</Fact>
-                <Fact label="Environment version">{pool.version}</Fact>
-              </dl>
-
-              {pool.env && pool.env.length > 0 && (
-                <div>
-                  <p className="mb-2 text-xs text-text-muted">Environment Variables ({pool.env.length})</p>
-                  <DataTable head={['Name', 'Value']}>
-                    {pool.env.map((env) => (
-                      <tr key={env.name} className={rowCls}>
-                        <td className="max-w-[40%] break-all px-3 py-2 align-top font-mono text-sm text-text">{env.name}</td>
-                        <td className="break-all px-3 py-2 font-mono text-sm text-text-secondary">{envValue(env)}</td>
-                      </tr>
-                    ))}
-                  </DataTable>
-                </div>
-              )}
-            </div>
-          </SectionSheet>
-
           {features.functions && <PoolFunctions pool={pool} />}
+
+          <SectionSheet title="Environment variables" aside={pool.env?.length ? `${pool.env.length}` : undefined}>
+            <p className="mb-3 text-xs text-text-muted">
+              Shared by every function that runs on this pool, so use them for settings that functions have in common,
+              such as a database URI (<span className="font-mono">DB_URI</span>).
+            </p>
+            {pool.env && pool.env.length > 0 ? (
+              <DataTable head={['Name', 'Value']}>
+                {pool.env.map((env) => (
+                  <tr key={env.name} className={rowCls}>
+                    <td className="max-w-[40%] break-all px-3 py-2 align-top font-mono text-sm text-text">{env.name}</td>
+                    <td className="break-all px-3 py-2 font-mono text-sm text-text-secondary">{envValue(env)}</td>
+                  </tr>
+                ))}
+              </DataTable>
+            ) : (
+              <p className="text-sm text-text-muted">This Pool has no environment variables.</p>
+            )}
+          </SectionSheet>
 
           <ConditionsSection conditions={pool.status?.conditions} />
 
