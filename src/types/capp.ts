@@ -138,7 +138,8 @@ export interface CappRequest {
   namespace?: string;
   scaleSpec?: ScaleSpec;
   state?: CappState;
-  image: string;
+  image?: string;
+  imageUpdate?: ImageUpdateSpec;
   containerName?: string;
   /** Port the container listens on (Knative's default is 8080). Omitting it on update keeps the current port. */
   containerPort?: number;
@@ -155,6 +156,13 @@ export interface CappRequest {
   imagePullSecrets?: string[];
   /** Roll out when a Secret or ConfigMap the Capp uses is updated. Omitting it on update turns it off. */
   reloadOnBoundResourceChange?: boolean;
+}
+
+export interface ImageUpdateSpec {
+  repository: string;
+  credentialsSecretRef: string;
+  tag?: string;
+  semver?: { range: string; prefix?: string };
 }
 
 /** Knative's default container port, used when containerPort is unset. */
@@ -202,7 +210,8 @@ export interface BareCappResponse {
   annotations?: Record<string, string>;
   scaleSpec: ScaleSpec;
   state?: CappState;
-  image: string;
+  image?: string;
+  imageUpdate?: ImageUpdateSpec;
   containerName?: string;
   /** Absent when never set, which means Knative's default 8080. */
   containerPort?: number;

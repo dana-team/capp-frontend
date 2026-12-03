@@ -34,7 +34,9 @@ export function buildCappRequest(namespace: string, values: CappFormValues): Cap
   const req: CappRequest = {
     name: values.name,
     namespace,
-    image: values.image,
+    ...(values.imageMode === 'tracked'
+      ? { imageUpdate: { repository: values.imageRepository, credentialsSecretRef: values.imageCredentialsSecretRef, ...(values.imageTag ? { tag: values.imageTag } : {}), ...(values.imageSemver ? { semver: { range: values.imageSemver, ...(values.imageSemverPrefix ? { prefix: values.imageSemverPrefix } : {}) } } : {}) } }
+      : { image: values.image }),
   };
 
   const hasScaleSpec = values.scaleMetric || values.minReplicas !== undefined || values.maxReplicas !== undefined || values.scaleDelaySeconds !== undefined;
@@ -169,7 +171,13 @@ export function cappToFormValues(capp: CappResponse): CappFormValues {
     maxReplicas: capp.scaleSpec?.maxReplicas,
     scaleDelaySeconds: capp.scaleSpec?.scaleDelaySeconds,
     state: capp.state ?? 'enabled',
-    image: capp.image,
+    image: capp.image ?? '',
+    imageMode: capp.imageUpdate ? 'tracked' : 'static',
+    imageRepository: capp.imageUpdate?.repository ?? '',
+    imageCredentialsSecretRef: capp.imageUpdate?.credentialsSecretRef ?? '',
+    imageTag: capp.imageUpdate?.tag ?? '',
+    imageSemver: capp.imageUpdate?.semver?.range ?? '',
+    imageSemverPrefix: capp.imageUpdate?.semver?.prefix ?? '',
     containerName: capp.containerName ?? '',
     containerPort: capp.containerPort,
     imagePullSecrets: capp.imagePullSecrets ?? [],
@@ -367,6 +375,12 @@ export function yamlToCappFormValues(yamlStr: string): CappFormValues {
     scaleDelaySeconds: capp.spec.scaleSpec?.scaleDelaySeconds,
     state: capp.spec.state ?? 'enabled',
     image: container.image,
+    imageMode: 'static',
+    imageRepository: '',
+    imageCredentialsSecretRef: '',
+    imageTag: '',
+    imageSemver: '',
+    imageSemverPrefix: '',
     containerName: container.name ?? '',
     containerPort: container.ports?.[0]?.containerPort,
     imagePullSecrets: (capp.spec.configurationSpec.template.spec.imagePullSecrets ?? []).map((s) => s.name),

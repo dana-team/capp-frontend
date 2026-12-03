@@ -85,6 +85,12 @@ export interface CappFormValues {
   memoryRequest: string;
   memoryLimit: string;
   image: string;
+  imageMode: 'static' | 'tracked';
+  imageRepository: string;
+  imageCredentialsSecretRef: string;
+  imageTag: string;
+  imageSemver: string;
+  imageSemverPrefix: string;
   containerName: string;
   /** Unset means Knative's default (8080) on create, and keeps the current port on edit. */
   containerPort?: number;
@@ -134,6 +140,12 @@ const schema = z.object({
   memoryRequest: z.string().optional().default(''),
   memoryLimit: z.string().optional().default(''),
   image: z.string().min(1, "Container image is required"),
+  imageMode: z.enum(['static', 'tracked']),
+  imageRepository: z.string(),
+  imageCredentialsSecretRef: z.string(),
+  imageTag: z.string(),
+  imageSemver: z.string(),
+  imageSemverPrefix: z.string(),
   containerName: z.string().optional(),
   containerPort: z
     .number()
@@ -270,6 +282,7 @@ const defaultValues: CappFormValues = {
   memoryRequest: '',
   memoryLimit: '',
   image: "",
+  imageMode: 'static', imageRepository: '', imageCredentialsSecretRef: '', imageTag: '', imageSemver: '', imageSemverPrefix: '',
   containerName: "",
   containerPort: undefined,
   imagePullSecrets: [],
@@ -312,7 +325,7 @@ export type Tab = "form" | "yaml";
 // Form sections shown in the section index, and the fields that belong to each.
 const SECTION_FIELDS: Record<string, string[]> = {
   name: ["name", "state", "reloadOnBoundResourceChange"],
-  configuration: ["image", "imagePullSecrets", "containerName", "containerPort", "sizingMode", "size", "cpuRequest", "cpuLimit", "memoryRequest", "memoryLimit", "envVars"],
+  configuration: ["image", "imageMode", "imageRepository", "imageCredentialsSecretRef", "imageTag", "imageSemver", "imageSemverPrefix", "imagePullSecrets", "containerName", "containerPort", "sizingMode", "size", "cpuRequest", "cpuLimit", "memoryRequest", "memoryLimit", "envVars"],
   scale: ["scaleMetric", "minReplicas", "maxReplicas", "scaleDelaySeconds"],
   route: ["hostname", "tlsEnabled", "routeTimeoutSeconds"],
   rollout: ["rolloutStages", "rolloutAutoRollback", "rolloutProgressDeadline"],
