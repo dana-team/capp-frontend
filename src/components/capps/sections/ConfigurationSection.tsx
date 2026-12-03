@@ -368,20 +368,22 @@ export const ConfigurationSection: React.FC<ConfigurationSectionProps> = ({
   return (
     <SectionAccordion value="configuration" title="Configuration">
       <div className="flex flex-col gap-4">
-        <Controller
-          name="image"
-          control={control}
-          render={({ field }) => (
-            <Input
-              label="Container Image"
-              className="font-mono"
-              required
-              placeholder="registry.example.com/org/image:tag"
-              error={errors.image?.message}
-              {...field}
-            />
-          )}
-        />
+        <Controller name="imageMode" control={control} render={({ field }) => (
+          <div className="flex gap-1 rounded-lg bg-surface border border-border p-1 w-fit">
+            {(['static', 'tracked'] as const).map((mode) => (
+              <button key={mode} type="button" onClick={() => field.onChange(mode)} className={cn('rounded-md px-4 py-1.5 text-sm font-medium', field.value === mode ? 'bg-card text-text shadow-sm' : 'text-text-muted')}>
+                {mode === 'static' ? 'Explicit image' : 'Track registry image'}
+              </button>
+            ))}
+          </div>
+        )} />
+        {watch('imageMode') === 'tracked' ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Controller name="imageRepository" control={control} render={({ field }) => <Input label="Repository" required placeholder="registry.example.com/org/image" {...field} />} />
+          <Controller name="imageCredentialsSecretRef" control={control} render={({ field }) => <Input label="Registry credentials Secret" required placeholder="registry-credentials" hint="Secret name in this namespace" {...field} />} />
+          <Controller name="imageTag" control={control} render={({ field }) => <Input label="Exact tag" placeholder="stable" hint="Use this or SemVer, not both" {...field} />} />
+          <Controller name="imageSemver" control={control} render={({ field }) => <Input label="SemVer range" placeholder=">=1.2.0 <2.0.0" hint="Use this or an exact tag, not both" {...field} />} />
+          <Controller name="imageSemverPrefix" control={control} render={({ field }) => <Input label="SemVer tag prefix" placeholder="v" {...field} />} />
+        </div> : <Controller name="image" control={control} render={({ field }) => <Input label="Container Image" className="font-mono" required placeholder="registry.example.com/org/image:tag" error={errors.image?.message} {...field} />} />}
         <Controller
           name="imagePullSecrets"
           control={control}
