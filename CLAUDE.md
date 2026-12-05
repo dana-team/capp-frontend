@@ -49,6 +49,8 @@ This is a **Kubernetes UI management console** for "Capps" — custom resources 
 /pools[/new|/:namespace/:name[/edit]]      → cfunc Pools, shown under the Functions tab
 ```
 cfunc has one top-bar tab, Functions. `CfuncHeader` (`src/components/cfunc/`) gives its two list pages the same title, the create button of the list shown, and the Pools | Functions switch. The tab shows only when the backend serves cfunc: `useCfuncFeatures` (`src/hooks/useCfunc.ts`) probes `/api/v1/cfunc/flavors` (a 404 hides the tab) and the functions list (a 404 leaves only the Pools view). Their code is in `src/components/cfunc/`, `src/api/cfunc.ts` and `src/types/cfunc.ts`. The mock server (`mock-server/cfunc.ts`) serves both; `MOCK_CFUNC=off` or `MOCK_CFUNC=pools` turns them off.
+
+Robot tokens (backend-policy CI tokens with one role in one namespace) are managed in the Robots tab of `NamespaceSettingsDialog` (`src/components/namespace/RobotsPanel.tsx`, `src/api/robots.ts`, `src/hooks/useRobots.ts`, `src/types/robot.ts`). `TopBar` calls `useRobots` for the selected namespace: a 404 (no robot routes) or 403 (no role) hides the tab, and a successful list shows the settings gear even to users who cannot edit the namespace. A create or rotate response holds the only copy of the token: keep it in component state, never in the query cache or a store. The mock server (`mock-server/robots.ts`) seeds three robots in each cluster's first namespace; `MOCK_ROBOTS=off` turns the routes off.
 All non-login routes are wrapped by `AppShell` (sidebar layout) and `NamespaceProvider`.
 
 ### Path Alias
