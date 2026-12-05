@@ -24,6 +24,7 @@ import { strategyError } from './rollouts';
 import { seedStore } from './seed';
 import * as auth from './auth';
 import { registerCfuncRoutes, seedCfunc } from './cfunc';
+import { registerRobotRoutes, seedRobots } from './robots';
 
 const PORT = Number(process.env.PORT) || 8080;
 const LATENCY_MS = Number(process.env.MOCK_LATENCY_MS) || 0;
@@ -449,6 +450,15 @@ registerCfuncRoutes({
   hasNamespace: (cluster, namespace) => Boolean(store.getNamespace(cluster, namespace)),
 });
 
+// ── Robots ───────────────────────────────────────────────────────────────────
+
+registerRobotRoutes({
+  route,
+  send,
+  error,
+  hasNamespace: (cluster, namespace) => Boolean(store.getNamespace(cluster, namespace)),
+});
+
 // ── Capps ────────────────────────────────────────────────────────────────────
 
 const CAPP = `${NS}/:namespace/capps`;
@@ -674,7 +684,9 @@ const server = createServer((req, res) => {
 
 const seed = seedStore(store);
 for (const c of store.listClusters()) {
-  seedCfunc(c.name, (store.listNamespaces(c.name)?.items ?? []).map((ns) => ns.name));
+  const namespaces = (store.listNamespaces(c.name)?.items ?? []).map((ns) => ns.name);
+  seedCfunc(c.name, namespaces);
+  if (namespaces[0]) seedRobots(c.name, namespaces[0]);
 }
 server.listen(PORT, () => {
   console.log(`[mock] capp-backend mock listening on http://localhost:${PORT}`);
