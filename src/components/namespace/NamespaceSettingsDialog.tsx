@@ -8,17 +8,25 @@ import { Input } from '@/components/ui/input';
 import { ArrayInput } from '@/components/ui/ArrayInput';
 import { NamespaceItem } from '@/api/namespaces';
 import { usePatchNamespace, useUpdateNamespace } from '@/hooks/useNamespaces';
+import { RobotsPanel } from '@/components/namespace/RobotsPanel';
+import { cn } from '@/lib/utils';
+
+type SettingsTab = 'access' | 'robots';
 
 interface NamespaceSettingsDialogProps {
   namespace: NamespaceItem | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   isAdmin: boolean;
+  /** The backend serves robot tokens and the user may see this namespace's robots. */
+  robotsAvailable?: boolean;
 }
 
 export const NamespaceSettingsDialog: React.FC<NamespaceSettingsDialogProps> = ({
-  namespace, open, onOpenChange, isAdmin,
+  namespace, open, onOpenChange, isAdmin, robotsAvailable = false,
 }) => {
+  const canEdit = Boolean(namespace?.canEdit);
+  const [tab, setTab] = useState<SettingsTab>('access');
   const [users, setUsers] = useState<string[]>([]);
   const [cpu, setCpu] = useState('');
   const [memory, setMemory] = useState('');
@@ -26,6 +34,10 @@ export const NamespaceSettingsDialog: React.FC<NamespaceSettingsDialogProps> = (
 
   const patchMutation = usePatchNamespace();
   const updateMutation = useUpdateNamespace();
+
+  useEffect(() => {
+    if (open) setTab(canEdit ? 'access' : 'robots');
+  }, [open, canEdit]);
 
   useEffect(() => {
     if (namespace && open) {
@@ -83,20 +95,58 @@ export const NamespaceSettingsDialog: React.FC<NamespaceSettingsDialogProps> = (
     }
   };
 
+  const tabs: { id: SettingsTab; label: string }[] = [
+    ...(canEdit ? [{ id: 'access' as const, label: 'Access' }] : []),
+    ...(robotsAvailable ? [{ id: 'robots' as const, label: 'Robots' }] : []),
+  ];
+  const shown: SettingsTab = tabs.some((t) => t.id === tab) ? tab : (tabs[0]?.id ?? 'access');
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="gap-5 rounded-[10px] shadow-[0_24px_70px_-20px_hsl(var(--text)/0.5)] sm:max-w-md">
+      <DialogContent className={cn(
+        'gap-5 rounded-[10px] shadow-[0_24px_70px_-20px_hsl(var(--text)/0.5)]',
+        shown === 'robots' ? 'sm:max-w-xl' : 'sm:max-w-md',
+      )}>
         <DialogHeader className="gap-1.5 border-b border-border-subtle pb-4 pr-6">
           <DialogTitle>
             <span className="font-mono text-primary">{namespace.name}</span> Settings
           </DialogTitle>
           <DialogDescription>
-            {isAdmin
-              ? 'Manage users and resource quotas for this namespace.'
-              : 'Manage user access for this namespace.'}
+            {shown === 'robots'
+              ? 'Tokens for CI pipelines that deploy to this namespace.'
+              : isAdmin
+                ? 'Manage users and resource quotas for this namespace.'
+                : 'Manage user access for this namespace.'}
           </DialogDescription>
+          {tabs.length > 1 && (
+            <div role="tablist" aria-label="Namespace settings" className="mt-2 flex gap-1">
+              {tabs.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={shown === t.id}
+                  onClick={() => setTab(t.id)}
+                  className={cn(
+                    'rounded px-2.5 py-1 text-sm transition-colors duration-150',
+                    shown === t.id ? 'bg-surface font-medium text-text' : 'text-text-muted hover:text-text',
+                  )}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
         </DialogHeader>
 
+        {shown === 'robots' ? (
+          <>
+            <RobotsPanel namespace={namespace.name} />
+            <DialogFooter className="border-t border-border-subtle pt-4">
+              <Button type="button" variant="outline" onClick={() => handleClose(false)}>Close</Button>
+            </DialogFooter>
+          </>
+        ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <ArrayInput
             label="Users"
@@ -155,6 +205,7 @@ export const NamespaceSettingsDialog: React.FC<NamespaceSettingsDialogProps> = (
             </Button>
           </DialogFooter>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );
