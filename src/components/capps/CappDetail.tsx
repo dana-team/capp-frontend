@@ -10,7 +10,7 @@ import { PencilSimpleIcon,
   ClockCounterClockwiseIcon,
   ArrowsClockwiseIcon } from '@phosphor-icons/react'
 import { BackupBadge } from '@/components/backup/BackupBadge'
-import { DriftPanel } from '@/components/backup/DriftPanel'
+import { DriftActions } from '@/components/backup/DriftActions'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/CopyButton'
@@ -91,6 +91,7 @@ export const CappDetail: React.FC<CappDetailProps> = ({
         }
         actions={
           <>
+            <DriftActions kind="capps" namespace={namespace} name={capp.name} drift={capp.drift} />
             {onMigrate && (
               <Button variant="secondary" size="sm" onClick={onMigrate}>
                 <ArrowsLeftRightIcon size={14} className="mr-1.5" /> Migrate
@@ -118,8 +119,6 @@ export const CappDetail: React.FC<CappDetailProps> = ({
           </>
         }
       />
-
-      <DriftPanel kind="capps" namespace={namespace} name={capp.name} drift={capp.drift} />
 
       <RolloutStrip capp={capp} />
 
