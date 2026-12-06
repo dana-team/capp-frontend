@@ -4,7 +4,7 @@ import { ArrowCounterClockwiseIcon, CircleNotchIcon, TrashSimpleIcon, WarningCir
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { SectionSheet } from '@/components/layout/DetailParts'
-import { DriftPanel } from '@/components/backup/DriftPanel'
+import { ReviewDriftButton, fieldCount } from '@/components/backup/DriftActions'
 import { BackendApiError } from '@/api/client'
 import type { DriftAction, DriftKind } from '@/api/drift'
 import { useResolveDrift } from '@/hooks/useDrift'
@@ -186,9 +186,22 @@ const DeletedNotice: React.FC<{ kind: DriftKind; namespace: string; name: string
   )
 }
 
+/** An object the page cannot show, because it lost the label that puts it under the console. */
+const ChangedNotice: React.FC<{ kind: DriftKind; namespace: string; name: string; drift: Drift }> = (props) => (
+  <SectionSheet title="Differs from backup" aside={<BackedUp drift={props.drift} />}>
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm text-text-secondary">
+        {fieldCount(props.drift)} of this {NOUN[props.kind]} in the cluster
+        {props.drift.fields?.length === 1 ? ' differs' : ' differ'} from its backup.
+      </p>
+      <ReviewDriftButton {...props} />
+    </div>
+  </SectionSheet>
+)
+
 /**
  * Shown by a detail page whose object is not there but has a backup (see notFoundDrift): an offer to
  * restore a deleted object, or the drift of one that lost the label that puts it under the console.
  */
 export const BackedUpNotFound: React.FC<{ kind: DriftKind; namespace: string; name: string; drift: Drift }> = (props) =>
-  props.drift.state === 'missing' ? <DeletedNotice {...props} /> : <DriftPanel {...props} />
+  props.drift.state === 'missing' ? <DeletedNotice {...props} /> : <ChangedNotice {...props} />

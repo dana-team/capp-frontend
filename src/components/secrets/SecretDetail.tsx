@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PencilSimple, Trash, CircleNotch, Eye, EyeSlash } from '@phosphor-icons/react'
 import { BackupBadge } from '@/components/backup/BackupBadge'
-import { DriftPanel } from '@/components/backup/DriftPanel'
+import { DriftActions } from '@/components/backup/DriftActions'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { StatBand } from '@/components/layout/StatBand'
@@ -56,6 +56,7 @@ export const SecretDetail: React.FC<SecretDetailProps> = ({ secret, onDelete, is
         }
         actions={
           <>
+            <DriftActions kind="secrets" namespace={namespace} name={secret.name} drift={secret.drift} />
             <Link to={`/secrets/${namespace}/${secret.name}/edit`}>
               <Button variant="secondary" size="sm">
                 <PencilSimple size={14} className="mr-1.5" /> Edit
@@ -73,8 +74,6 @@ export const SecretDetail: React.FC<SecretDetailProps> = ({ secret, onDelete, is
           </>
         }
       />
-
-      <DriftPanel kind="secrets" namespace={namespace} name={secret.name} drift={secret.drift} />
 
       <StatBand className={registry ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}>
         <StatTile index={0} label="Type">
