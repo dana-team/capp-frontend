@@ -1,4 +1,4 @@
-import { backendClient, BackendApiError } from './client';
+import { backendClient, errorFrom } from './client';
 import { ClusterMeta } from '@/types/capp';
 import { getBackendUrl } from '@/lib/config';
 
@@ -28,14 +28,7 @@ export async function fetchClusters(
 
   const res = await fetch(`${base}/api/v1/clusters`, { headers });
 
-  if (!res.ok) {
-    let message = `HTTP ${res.status}: ${res.statusText}`;
-    try {
-      const body = await res.json() as { error?: { message?: string; code?: string } };
-      if (body.error?.message) message = body.error.message;
-    } catch { /* ignore */ }
-    throw new BackendApiError(message, res.status);
-  }
+  if (!res.ok) throw await errorFrom(res);
 
   const data = await res.json() as ClusterListResponse;
   return data.items;

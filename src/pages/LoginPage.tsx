@@ -8,6 +8,7 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { errorFrom } from '@/api/client'
 import { fetchClusters } from '@/api/clusters'
 import { useLastLocationStore } from '@/store/lastLocation'
 import { getBackendUrl } from '@/lib/config'
@@ -119,14 +120,7 @@ export const LoginPage: React.FC = () => {
           headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...devHeaders },
           body: JSON.stringify({ code, state }),
         })
-        if (!res.ok) {
-          let message = 'OAuth authentication failed'
-          try {
-            const data = await res.json() as { error?: { message?: string } }
-            message = data.error?.message ?? message
-          } catch { /* ignore */ }
-          throw new Error(message)
-        }
+        if (!res.ok) throw await errorFrom(res, 'OAuth authentication failed')
         const { accessToken, refreshToken } = await res.json() as {
           accessToken: string
           refreshToken: string
@@ -178,14 +172,7 @@ export const LoginPage: React.FC = () => {
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...devHeaders },
         body: JSON.stringify({ username: username.trim(), password }),
       })
-      if (!loginRes.ok) {
-        let message = 'Invalid credentials'
-        try {
-          const data = await loginRes.json() as { error?: { message?: string }; message?: string }
-          message = data.error?.message ?? data.message ?? message
-        } catch { /* ignore */ }
-        throw new Error(message)
-      }
+      if (!loginRes.ok) throw await errorFrom(loginRes, 'Invalid credentials')
       const { accessToken } = await loginRes.json() as { accessToken: string }
       await finishLogin(accessToken, '')
     } catch (err) {

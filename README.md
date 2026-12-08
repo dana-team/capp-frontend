@@ -57,6 +57,8 @@ The application will be available at `http://localhost:3000`.
 
 In dev mode, all `/api` requests are reverse-proxied to the `capp-backend`. The proxy reads an `X-Backend-Url` header (injected automatically by the API client) to route requests to the correct backend. You can set `VITE_BACKEND_URL` to override the default `http://localhost:8080`.
 
+The Function form asks users to give a system user read access to their Git repository. Set its name with the `GIT_SYSTEM_USER` container environment variable (Helm value `gitSystemUser`), or `VITE_GIT_SYSTEM_USER` in development.
+
 ### Build for production
 
 ```bash

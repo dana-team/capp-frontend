@@ -19,6 +19,11 @@ replicaCount: 1
 # Example: backendUrl: "https://capp-backend.example.com"
 backendUrl: ""
 
+# Name of the system user that reads Function source repositories, passed to the
+# container as the GIT_SYSTEM_USER environment variable. The Function form tells
+# users to give this user read access to their repository.
+gitSystemUser: ""
+
 # Additional environment variables passed to the container in both deployment modes.
 # Format: [{name: FOO, value: bar}]
 env: []
