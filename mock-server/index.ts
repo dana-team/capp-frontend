@@ -4,6 +4,7 @@
  * MOCK_CFUNC (see cfunc.ts), MOCK_DESIRED_STATE (see desired.ts).
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { BoundResourceKind } from '../src/types/bound';
@@ -52,6 +53,7 @@ const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
   'Access-Control-Allow-Headers': 'Authorization,Content-Type,Accept,X-Backend-Url',
+  'Access-Control-Expose-Headers': 'X-Request-ID',
 };
 
 function send(res: ServerResponse, status: number, body?: unknown): void {
@@ -63,7 +65,9 @@ function send(res: ServerResponse, status: number, body?: unknown): void {
 }
 
 function error(res: ServerResponse, status: number, code: string, message: string, details?: Record<string, unknown>): void {
-  send(res, status, { error: { code, message, status, ...(details ? { details } : {}) } });
+  const requestId = randomUUID();
+  res.setHeader('X-Request-ID', requestId);
+  send(res, status, { error: { code, message, status, ...(details ? { details } : {}), requestId } });
 }
 
 /** Answers a write, with warnings when its desired state was not recorded. */

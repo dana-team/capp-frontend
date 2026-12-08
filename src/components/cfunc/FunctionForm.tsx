@@ -3,7 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Controller, useFieldArray, useForm, useWatch, type Control } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { InfoIcon } from '@phosphor-icons/react'
 import { Input } from '@/components/ui/input'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { CopyButton } from '@/components/ui/CopyButton'
 import { InfoTip } from '@/components/ui/InfoTip'
 import { Button } from '@/components/ui/button'
 import { SimpleSelect } from '@/components/ui/select'
@@ -16,6 +19,7 @@ import { useSecrets } from '@/hooks/useSecrets'
 import { useConfigmaps } from '@/hooks/useConfigmaps'
 import { HTTP_METHODS, type FunctionRequest, type FunctionResponse } from '@/types/cfunc'
 import { cn } from '@/lib/utils'
+import { getGitSystemUser } from '@/lib/config'
 import {
   AddButton, DNS_LABEL, DNS_LABEL_MESSAGE, FormShell, ItemCard, Switch, optionalInt, optionalIntMessage,
 } from './FormParts'
@@ -347,6 +351,7 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
   const { data: configMaps = [] } = useConfigmaps(namespace)
   const selectedPool = pools?.find((p) => p.name === pool)
   const noPools = pools !== undefined && pools.length === 0
+  const gitSystemUser = getGitSystemUser()
 
   const hasAdvanced = Boolean(
     initialValues &&
@@ -442,6 +447,22 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
         <Accordion type="multiple" value={openSections} onValueChange={setOpenSections} className="flex flex-col gap-4">
           <SectionAccordion value="source" title="Source" icon={<SourceLogo url={sourceUrl} size="sm" />}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Alert role="note" className="sm:col-span-2">
+                <InfoIcon size={16} />
+                <AlertTitle>Important: grant read access to your Git repository</AlertTitle>
+                <AlertDescription>
+                  {gitSystemUser ? (
+                    <>
+                      Before you save, give our system user{' '}
+                      <span className="break-all font-mono font-semibold">{gitSystemUser}</span>
+                      <CopyButton text={gitSystemUser} className="mx-1 inline-flex align-middle" />
+                      read permissions on the repository.
+                    </>
+                  ) : (
+                    'Before you save, give our system user read permissions on the repository. Ask your platform administrator for the user name.'
+                  )}
+                </AlertDescription>
+              </Alert>
               <div className="sm:col-span-2">
                 <Input
                   label="Repository URL"

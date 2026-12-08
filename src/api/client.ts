@@ -7,17 +7,30 @@ interface BackendErrorDetails {
   drift?: Drift;
 }
 
+/** `message` followed by the ID that finds the request in the backend's logs. */
+export function withRequestId(message: string, requestId?: string): string {
+  return requestId ? `${message} (Request ID: ${requestId})` : message;
+}
+
+/** The ID the backend sets on every response, also when the body is not its error envelope. */
+export function requestIdOf(response: Response): string | undefined {
+  return response.headers.get('X-Request-ID') ?? undefined;
+}
+
 export class BackendApiError extends Error {
   status: number;
   code?: string;
   details?: BackendErrorDetails;
+  requestId?: string;
 
-  constructor(message: string, status: number, code?: string, details?: BackendErrorDetails) {
-    super(message);
+  /** The request ID is part of `message`, so every place that shows the message shows it. */
+  constructor(message: string, status: number, code?: string, details?: BackendErrorDetails, requestId?: string) {
+    super(withRequestId(message, requestId));
     this.name = 'BackendApiError';
     this.status = status;
     this.code = code;
     this.details = details;
+    this.requestId = requestId;
   }
 }
 
@@ -30,12 +43,13 @@ interface BackendErrorBody {
     code?: string;
     message?: string;
     details?: BackendErrorDetails;
+    requestId?: string;
   } | string;
   message?: string;
 }
 
 /** Reads a capp-backend error envelope, or a Prometheus `{ "error": "..." }` body. */
-function readError(body: unknown, fallback: string): { message: string; code?: string; details?: BackendErrorDetails } {
+function readError(body: unknown, fallback: string): { message: string; code?: string; details?: BackendErrorDetails; requestId?: string } {
   if (!body || typeof body !== 'object') return { message: fallback };
   const record = body as BackendErrorBody;
   if (typeof record.error === 'string' && record.error.trim()) {
@@ -43,7 +57,8 @@ function readError(body: unknown, fallback: string): { message: string; code?: s
   }
   if (record.error && typeof record.error === 'object') {
     const message = record.error.message?.trim() ? record.error.message : fallback;
-    return { message, code: record.error.code, details: record.error.details };
+    const { code, details, requestId } = record.error;
+    return { message, code, details, requestId };
   }
   if (typeof record.message === 'string' && record.message.trim()) {
     return { message: record.message };
@@ -109,19 +124,20 @@ function refreshedToken(): Promise<string> {
     })
 }
 
-async function errorFrom(response: Response): Promise<BackendApiError> {
-  let message = `HTTP ${response.status}: ${response.statusText}`
-  let code: string | undefined
-  let details: BackendErrorDetails | undefined
+/** The error a failed response stands for. `fallback` is used when its body has no message. */
+export async function errorFrom(
+  response: Response,
+  fallback = `HTTP ${response.status}: ${response.statusText}`
+): Promise<BackendApiError> {
+  let parsed: ReturnType<typeof readError> = { message: fallback }
   try {
-    const parsed = readError(await response.json(), message)
-    message = parsed.message
-    code = parsed.code
-    details = parsed.details
+    parsed = readError(await response.json(), fallback)
   } catch {
     // ignore JSON parse errors
   }
-  return new BackendApiError(message, response.status, code, details)
+  // The body's copy covers a backend on another origin that does not expose the header.
+  const requestId = requestIdOf(response) ?? parsed.requestId
+  return new BackendApiError(parsed.message, response.status, parsed.code, parsed.details, requestId)
 }
 
 /**

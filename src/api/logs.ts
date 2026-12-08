@@ -1,4 +1,4 @@
-import { backendFetch, clusterBase } from '@/api/client'
+import { backendFetch, clusterBase, requestIdOf, withRequestId } from '@/api/client'
 import type { CappLogEvent, CappLogStreamOptions } from '@/types/logs'
 import { readServerSentEvents } from '@/utils/sse'
 
@@ -33,11 +33,14 @@ export async function streamCappLogs(
   const response = await backendFetch(path, { signal, headers: { Accept: 'text/event-stream' } })
   onOpen?.()
   if (!response.body) return
+  const requestId = requestIdOf(response)
 
   await readServerSentEvents(response.body, (type, data) => {
     if (!EVENT_TYPES.has(type as CappLogEvent['type'])) return
     try {
-      onEvent({ type, data: JSON.parse(data) } as CappLogEvent)
+      const event = { type, data: JSON.parse(data) } as CappLogEvent
+      if (event.type === 'error') event.data.message = withRequestId(event.data.message, requestId)
+      onEvent(event)
     } catch {
       // A malformed event is skipped; the stream goes on.
     }

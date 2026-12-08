@@ -1,6 +1,7 @@
 declare global {
   interface Window {
     CAPP_BACKEND_URL?: string
+    CAPP_GIT_SYSTEM_USER?: string
   }
 }
 
@@ -24,4 +25,17 @@ export function getBackendUrl(): string {
     import.meta.env.VITE_BACKEND_URL ||
     'http://localhost:8080'
   )
+}
+
+/**
+ * Returns the name of the system user that reads Function source repositories,
+ * or undefined when none is configured. Resolved like the backend URL:
+ * window.CAPP_GIT_SYSTEM_USER, then VITE_GIT_SYSTEM_USER.
+ */
+export function getGitSystemUser(): string | undefined {
+  const runtimeUser = window.CAPP_GIT_SYSTEM_USER
+  if (runtimeUser && !runtimeUser.startsWith('{{')) {
+    return runtimeUser
+  }
+  return import.meta.env.VITE_GIT_SYSTEM_USER || undefined
 }
