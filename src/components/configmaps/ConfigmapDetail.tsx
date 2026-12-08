@@ -2,7 +2,7 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { PencilSimple, Trash, CircleNotch } from '@phosphor-icons/react'
 import { BackupBadge } from '@/components/backup/BackupBadge'
-import { DriftPanel } from '@/components/backup/DriftPanel'
+import { DriftActions } from '@/components/backup/DriftActions'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { StatBand } from '@/components/layout/StatBand'
@@ -38,6 +38,7 @@ export const ConfigMapDetail: React.FC<ConfigMapDetailProps> = ({ configMap, onD
         }
         actions={
           <>
+            <DriftActions kind="configmaps" namespace={namespace} name={configMap.name} drift={configMap.drift} />
             <Link to={`/configmaps/${namespace}/${configMap.name}/edit`}>
               <Button variant="secondary" size="sm">
                 <PencilSimple size={14} className="mr-1.5" /> Edit
@@ -55,8 +56,6 @@ export const ConfigMapDetail: React.FC<ConfigMapDetailProps> = ({ configMap, onD
           </>
         }
       />
-
-      <DriftPanel kind="configmaps" namespace={namespace} name={configMap.name} drift={configMap.drift} />
 
       <StatBand className="lg:grid-cols-4">
         <StatTile index={0} label="Keys" value={entries.length} />
