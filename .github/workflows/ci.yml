@@ -12,6 +12,7 @@ on:
       - release-*
       - feature/*
   workflow_dispatch: {}
+  workflow_call: {}
 
 jobs:
   lint:
