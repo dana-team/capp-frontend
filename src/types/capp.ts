@@ -136,6 +136,8 @@ export interface ScaleSpec {
 export interface CappRequest {
   name: string;
   namespace?: string;
+  /** Client labels (studio.rcs.dana.io/ only). Omitted on update: the Capp keeps its labels. */
+  labels?: Record<string, string>;
   scaleSpec?: ScaleSpec;
   state?: CappState;
   image?: string;

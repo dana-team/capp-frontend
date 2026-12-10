@@ -11,6 +11,7 @@ import { DetailHeader, SectionSheet, DataTable, rowCls } from '@/components/layo
 import { SecretResponse } from '@/types/secret'
 import { formatTimestamp, relativeTime } from '@/utils/time'
 import { DOCKER_CONFIG_JSON_KEY, DOCKER_CONFIG_JSON_TYPE, parseDockerConfigJson } from '@/utils/dockerConfig'
+import { StudioAppLink } from '@/components/studio/StudioAppLink'
 
 interface SecretDetailProps {
   secret: SecretResponse
@@ -42,6 +43,7 @@ export const SecretDetail: React.FC<SecretDetailProps> = ({ secret, onDelete, is
         meta={
           <>
             <Badge variant="namespace">{namespace}</Badge>
+            <StudioAppLink namespace={namespace} labels={secret.labels} />
             {secret.type && (
               <Badge variant="outline" title={secret.type}>
                 {isImagePull ? 'Image pull secret' : secret.type}

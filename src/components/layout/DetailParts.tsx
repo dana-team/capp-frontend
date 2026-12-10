@@ -56,15 +56,19 @@ export const SectionSheet: React.FC<{
   aside?: React.ReactNode
   className?: string
   children: React.ReactNode
-}> = ({ title, aside, className, children }) => (
-  <Sheet as="section" className={cn('overflow-hidden', className)}>
-    <div className="flex items-baseline justify-between gap-3 border-b border-border-subtle px-5 py-3">
-      <h2 className="flex items-center gap-2 font-display text-lg font-medium tracking-tight text-text">{title}</h2>
-      {aside && <span className="text-xs tabular-nums text-text-muted">{aside}</span>}
-    </div>
-    <div className="p-5">{children}</div>
-  </Sheet>
-)
+}> = ({ title, aside, className, children }) => {
+  // The heading names the section, so it is a landmark screen readers can jump to.
+  const id = React.useId()
+  return (
+    <Sheet as="section" aria-labelledby={id} className={cn('overflow-hidden', className)}>
+      <div className="flex items-baseline justify-between gap-3 border-b border-border-subtle px-5 py-3">
+        <h2 id={id} className="flex items-center gap-2 font-display text-lg font-medium tracking-tight text-text">{title}</h2>
+        {aside !== undefined && aside !== null && aside !== false && <span className="text-xs tabular-nums text-text-muted">{aside}</span>}
+      </div>
+      <div className="p-5">{children}</div>
+    </Sheet>
+  )
+}
 
 /** Compact table used for key/value style data inside a SectionSheet. */
 export const DataTable: React.FC<{

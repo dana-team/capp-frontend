@@ -28,6 +28,7 @@ import { StatBand } from '@/components/layout/StatBand'
 import { StatTile, toneDot } from '@/components/layout/StatTile'
 import { DetailHeader, SectionSheet, DataTable, rowCls } from '@/components/layout/DetailParts'
 import { cappHealth, HEALTH_LABEL, HEALTH_TEXT, HEALTH_TONE } from '@/utils/cappHealth'
+import { StudioAppLink } from '@/components/studio/StudioAppLink'
 
 interface CappDetailProps {
   capp: CappResponse
@@ -84,6 +85,7 @@ export const CappDetail: React.FC<CappDetailProps> = ({
               <span className={cn('font-medium', HEALTH_TEXT[health])}>{HEALTH_LABEL[health].toLowerCase()}</span>
             </span>
             <Badge variant="namespace">{namespace}</Badge>
+            <StudioAppLink namespace={namespace} labels={capp.labels} />
             {capp.uid && (
               <span className="font-mono text-xs text-text-muted">{capp.uid}</span>
             )}

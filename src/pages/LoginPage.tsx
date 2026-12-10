@@ -12,6 +12,7 @@ import { errorFrom } from '@/api/client'
 import { fetchClusters } from '@/api/clusters'
 import { useLastLocationStore } from '@/store/lastLocation'
 import { getBackendUrl } from '@/lib/config'
+import { rememberReturn, takeReturn } from '@/lib/returnTo'
 import { useQueryClient } from '@tanstack/react-query'
 
 type AuthMode = 'detecting' | 'error' | 'ldap' | 'openshift' | 'passthrough'
@@ -51,7 +52,7 @@ export const LoginPage: React.FC = () => {
       ?? clusters[0]
     queryClient.clear()
     setCredentials(defaultCluster.name, accessToken, refreshToken)
-    navigate('/capps')
+    navigate(takeReturn() ?? '/capps', { replace: true })
   }
 
   const detectAuthMode = async () => {
@@ -100,6 +101,11 @@ export const LoginPage: React.FC = () => {
       setAuthMode('error')
     }
   }
+
+  // Effect 0: keep ?return= (the page that sent the user here) across an OAuth round trip.
+  useEffect(() => {
+    rememberReturn(searchParams)
+  }, []) 
 
   // Effect 1: handle ?code= OAuth callback from OpenShift redirect
   useEffect(() => {

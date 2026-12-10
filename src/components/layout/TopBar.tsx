@@ -4,9 +4,10 @@ import { m } from 'motion/react'
 import {
   SignOutIcon, ShippingContainerIcon,
   BookOpenTextIcon, KeyIcon,
-  GearSixIcon, DotsThreeIcon, LightningIcon,
+  GearSixIcon, DotsThreeIcon, LightningIcon, MagicWandIcon,
 } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
+import { getStudioUrl } from '@/lib/config'
 import { useAuthStore } from '@/store/auth'
 import { useNamespaces } from '@/hooks/useNamespaces'
 import { useClusters } from '@/hooks/useClusters'
@@ -25,11 +26,13 @@ import { DeletedNamespacesDialog } from '@/components/namespace/DeletedNamespace
 /** The one Functions tab also holds the Pools pages. It shows only when the backend serves cfunc. */
 const CFUNC_PATHS = ['/functions', '/pools']
 
-const navItems: { to: string; label: string; Icon: typeof KeyIcon; cfunc?: boolean }[] = [
+const navItems: { to: string; label: string; Icon: typeof KeyIcon; cfunc?: boolean; studio?: boolean }[] = [
   { to: '/capps',      label: 'Capps',      Icon: ShippingContainerIcon },
   { to: '/functions',  label: 'Functions',  Icon: LightningIcon, cfunc: true },
   { to: '/secrets',    label: 'Secrets',    Icon: KeyIcon },
   { to: '/configmaps', label: 'ConfigMaps', Icon: BookOpenTextIcon },
+  // RCS Studio, the app builder: only when the console has a studio URL.
+  { to: '/studio',     label: 'Studio',     Icon: MagicWandIcon, studio: true },
 ]
 
 const Seal: React.FC = () => (
@@ -120,7 +123,7 @@ export const TopBar: React.FC = () => {
   const features = useCfuncFeatures()
   const { pathname } = useLocation()
   const onCfuncPage = CFUNC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
-  const visibleNavItems = navItems.filter((item) => !item.cfunc || features.pools)
+  const visibleNavItems = navItems.filter((item) => (!item.cfunc || features.pools) && (!item.studio || getStudioUrl() !== ''))
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false)
@@ -234,7 +237,11 @@ export const TopBar: React.FC = () => {
   const quota = selectedNsItem?.quota
 
   return (
-    <header className="fixed left-1/2 top-4 z-20 flex h-14 w-[1440px] max-w-[calc(100vw-32px)] sm:max-w-[calc(100vw-64px)] -translate-x-1/2 items-center justify-between gap-5 rounded-full border border-border bg-card px-6 shadow-[0_10px_30px_-14px_hsl(var(--text)/0.35)]">
+    <header className={cn(
+      'fixed left-1/2 top-4 z-20 flex h-14 -translate-x-1/2 items-center justify-between gap-5 rounded-full border border-border bg-card px-6 shadow-[0_10px_30px_-14px_hsl(var(--text)/0.35)]',
+      // As wide as the page below it.
+      'w-[calc(100vw-32px)] sm:w-[calc(100vw-64px)]',
+    )}>
       {/* Brand */}
       <div className="flex min-w-0 shrink-0 items-center gap-2.5">
         <Seal />
@@ -245,7 +252,7 @@ export const TopBar: React.FC = () => {
 
       {/* Nav */}
       <nav className="flex items-center gap-0.5" aria-label="Primary">
-        {visibleNavItems.map(({ to, label, Icon, cfunc }) => (
+        {visibleNavItems.map(({ to, label, Icon, cfunc, studio }) => (
           <NavLink
             key={to}
             to={cfunc && !features.functions ? '/pools' : to}
@@ -269,7 +276,7 @@ export const TopBar: React.FC = () => {
                   )}
                 />
                 <span className={cn(!wide && 'hidden md:inline')}>{label}</span>
-                {cfunc && <BetaTag className={cn(!wide && 'hidden md:inline-flex')} />}
+                {(cfunc || studio) && <BetaTag className={cn(!wide && 'hidden md:inline-flex')} />}
               </>
               )
             }}

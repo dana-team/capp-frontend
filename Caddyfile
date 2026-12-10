@@ -1,6 +1,9 @@
 :8080 {
   root * /srv
 
+  # The console is never framed (it hands published studio apps their login, at /app-login).
+  header Content-Security-Policy "frame-ancestors 'none'"
+
   handle /config.js {
     templates {
       mime application/javascript

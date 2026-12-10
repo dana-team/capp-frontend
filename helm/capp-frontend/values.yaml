@@ -24,6 +24,15 @@ backendUrl: ""
 # users to give this user read access to their repository.
 gitSystemUser: ""
 
+# RCS Studio's URL (the app builder; github.com/dana-team/studio), passed as the
+# STUDIO_URL environment variable and injected into /config.js like backendUrl.
+# Set, the console shows a Studio section and serves /app-login for published
+# studio apps. Studio's config console.url must then be this console's URL, so
+# that studio allows its requests (CORS). This is also Studio's on/off switch:
+# empty (the default) turns it off, with no Studio section, routes or /app-login.
+# Example: studioUrl: "https://studio.example.com"
+studioUrl: ""
+
 # Additional environment variables passed to the container in both deployment modes.
 # Format: [{name: FOO, value: bar}]
 env: []
