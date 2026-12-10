@@ -17,6 +17,7 @@ It provides a clean, dark-themed UI for signing in with a bearer token, OpenShif
   - NFS volume mounts
   - Elasticsearch log output
 - **Namespace Selector** — Switch the active namespace from the navigation bar.
+- **Studio (beta)** — With an [RCS Studio](https://github.com/dana-team/studio) URL configured, a Studio section builds apps by chatting with a coding agent: create an app in the selected namespace, edit it in a session (chat, files, live preview), and publish it. The console also serves `/app-login`, where published studio apps send their users to log in. See [Studio](#studio).
 
 ## Tech Stack
 
@@ -81,6 +82,15 @@ npm run lint
 
 Runs ESLint over all `*.ts` and `*.tsx` files in `src/`.
 
+### Test
+
+```bash
+npm test                # Vitest unit tests (test/), in happy-dom
+npm run typecheck:test
+```
+
+Vitest needs Node 22.12 or later.
+
 ## Run without a backend (mock server)
 
 A stateful in-memory mock of `capp-backend` lives in `mock-server/`. It generates fresh fake clusters, namespaces, capps (with revision history), configmaps and secrets on every start, so no cluster is needed.
@@ -94,6 +104,8 @@ npm run typecheck:mock
 
 Sign in with any token (default `passthrough` mode) and keep the default backend URL.
 
+The mock also serves a studio mock on `http://localhost:8090` (see [Studio](#studio)); `npm run dev:mock` points the console at it. It takes the console's logins, lists the console mock's clusters and namespaces, and has two apps in the first namespace of the first cluster: `tickets` (live) and `billing` (edited by `bob`, so it is locked). The second namespace is missing a prerequisite, which its Fix button sets up. Namespaces named `*-readonly` refuse changes. A message to the coding agent writes a file after a few steps; one containing "fail" fails its checks. Open a live app's address to go through `/app-login`: log in as `carol` (`ldap` mode) to be refused.
+
 | Env var | Default | Purpose |
 |---|---|---|
 | `PORT` | `8080` | Listen port |
@@ -104,7 +116,8 @@ Sign in with any token (default `passthrough` mode) and keep the default backend
 | `MOCK_NAMESPACE_SCOPED` | unset | `1` simulates a user with access to only the first 2 namespaces of each cluster: other namespaces are hidden and return 403, as do the all-namespaces lists |
 | `MOCK_CFUNC` | `on` | `off` leaves out every cfunc route, `pools` leaves out the function routes, like a backend with the feature off: the Functions tab hides, or shows only its Pools view |
 | `MOCK_DESIRED_STATE` | `on` | Desired state and drift. `off`: the feature is disabled (no `drift` in responses, 501 from the drift endpoints). `down`: MongoDB is unreachable (reads report `unavailable`; writes succeed with a `DESIRED_STATE_FAILED` warning and are not recorded; requests about the desired state answer 503) |
-| `MOCK_FRONTEND_URL` | `http://localhost:3000` | Where the `openshift` authorize URL redirects back to |
+| `MOCK_FRONTEND_URL` | `http://localhost:3000` | Where the `openshift` authorize URL redirects back to, and where the studio mock's apps send their users (`/app-login`) |
+| `MOCK_STUDIO_PORT` | `8090` | Listen port of the studio mock; `0` turns it off |
 
 Everything starts in sync with its desired state, except for drift that is seeded in each cluster:
 
@@ -121,6 +134,16 @@ Auth modes:
 
 In non-passthrough modes expired or unknown access tokens get 401, and `/auth/refresh` rotates the pair only in OpenShift mode. LDAP sessions require signing in again after expiry. One cluster is always unhealthy (503 on its resources). Data and sessions live in memory only and reset on every restart.
 
+## Studio
+
+[RCS Studio](https://github.com/dana-team/studio) builds apps with a coding agent and publishes them as Capps. Its UI is this console's Studio section (`src/studio/`); studio itself is an API.
+
+- **Configure** it with the studio URL: `studioUrl` in the Helm chart, which becomes the `STUDIO_URL` environment variable and `window.CAPP_STUDIO_URL` in `/config.js`. For `npm run dev`, set `VITE_STUDIO_URL`. The URL is also Studio's on/off switch: without it (the default) there is no Studio nav item, no Studio routes and no `/app-login`, so an environment can run this image with Studio off.
+- Studio's `console.url` must be this console's URL: the browser calls studio directly, and studio allows only that origin (CORS).
+- Studio accepts the console's capp-backend tokens, so there is no second login. capp-backend must run in `openshift` or `ldap` mode: in `passthrough` it cannot tell studio who the user is. (The studio mock does not mind: in `passthrough` everyone is `mock-user`.) It serves the clusters listed by its `GET /api/v1/clusters`; on other clusters the section says so.
+- **Pages:** `/studio` lists the apps of the namespace selected in the top bar; `/studio/apps/:namespace/:app` shows an app and its publishes; `/studio/sessions/:id` is the editor.
+- **`/app-login`** is where a published app sends a user who has no session (`?app=&state=&return=`). The page has no form of its own: it sends a logged-out user to `/login` and back, asks studio for the app's login token, and posts it to the app. The console is never framed (`Content-Security-Policy: frame-ancestors 'none'` in the Caddyfile).
+
 ## Project Structure
 
 ```
@@ -134,6 +157,7 @@ src/
 ├── hooks/          # React Query hooks (useCapps, useNamespaces, …)
 ├── pages/          # Top-level page components
 ├── store/          # Zustand stores (auth — backend URL, cluster, access/refresh JWTs)
+├── studio/         # The Studio section: its API client, event stream, pages and components
 ├── types/          # Shared TypeScript types
 └── utils/          # cappBuilder and other utilities
 ```
@@ -145,7 +169,7 @@ src/
 3. The frontend exchanges credentials with the backend (`POST /api/v1/auth/login`), which authenticates against Dex and returns a short-lived **access JWT** and a long-lived **refresh JWT**.
 4. Both tokens and the selected cluster are persisted in `localStorage` via Zustand.
 5. All API calls include the access JWT as a `Bearer` token. On a `401` response, the client automatically calls `POST /api/v1/auth/refresh` and retries the request; if the refresh also fails, the user is redirected to `/login`.
-6. All non-login routes are protected and redirect to `/login` when unauthenticated.
+6. All non-login routes are protected and redirect to `/login` when unauthenticated. The login page then returns to the page that sent it there (`/login?return=<path>`, same-origin paths only, kept across the OpenShift redirect).
 
 ## Routing
 
@@ -156,6 +180,10 @@ src/
 | `/capps/new` | CreateCappPage |
 | `/capps/:namespace/:name` | CappDetailPage |
 | `/capps/:namespace/:name/edit` | EditCappPage |
+| `/studio` | StudioHomePage (when a studio URL is set) |
+| `/studio/apps/:namespace/:app` | StudioAppPage |
+| `/studio/sessions/:id` | StudioSessionPage |
+| `/app-login` | AppLoginPage (no app shell) |
 
 ## Contributing
 

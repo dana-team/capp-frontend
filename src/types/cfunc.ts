@@ -118,6 +118,8 @@ export interface FunctionConfigMapVolume {
 
 export interface FunctionRequest {
   name: string;
+  /** Client labels (studio.rcs.dana.io/ only). Omitted on update: the function keeps its labels. */
+  labels?: Record<string, string>;
   pool: string;
   source: FunctionSource;
   entrypoint?: string;
@@ -137,6 +139,7 @@ export interface FunctionResponse {
   createdAt?: string;
   uid?: string;
   resourceVersion?: string;
+  labels?: Record<string, string>;
   pool: string;
   source: FunctionSource;
   entrypoint?: string;

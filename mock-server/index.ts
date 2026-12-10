@@ -1,7 +1,9 @@
 /**
- * Mock capp-backend HTTP server (node:http, no framework).
+ * Mock capp-backend HTTP server (node:http, no framework), and on a second port the
+ * studio mock (studio/), which shares its logins and namespaces.
  * Env: PORT (8080), MOCK_SEED, MOCK_AUTH_MODE, MOCK_TOKEN_TTL, MOCK_LATENCY_MS, MOCK_NAMESPACE_SCOPED,
- * MOCK_CFUNC (see cfunc.ts), MOCK_DESIRED_STATE (see desired.ts).
+ * MOCK_CFUNC (see cfunc.ts), MOCK_DESIRED_STATE (see desired.ts),
+ * MOCK_STUDIO_PORT (8090; 0 turns the studio mock off), MOCK_FRONTEND_URL (http://localhost:3000).
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
@@ -24,9 +26,12 @@ import { streamLogs } from './logs';
 import { strategyError } from './rollouts';
 import { seedStore } from './seed';
 import * as auth from './auth';
-import { registerCfuncRoutes, seedCfunc } from './cfunc';
+import { deployStudioFunction, registerCfuncRoutes, seedCfunc } from './cfunc';
+import { selectorOf } from './labels';
+import { startStudioMock } from './studio';
 
 const PORT = Number(process.env.PORT) || 8080;
+const STUDIO_PORT = process.env.MOCK_STUDIO_PORT === undefined ? 8090 : Number(process.env.MOCK_STUDIO_PORT);
 const LATENCY_MS = Number(process.env.MOCK_LATENCY_MS) || 0;
 /** Simulates a user with RBAC in only the first SCOPED_NAMESPACES namespaces of each cluster. */
 const NAMESPACE_SCOPED = process.env.MOCK_NAMESPACE_SCOPED === '1' || process.env.MOCK_NAMESPACE_SCOPED === 'true';
@@ -248,6 +253,19 @@ const listOf = <T>(items: T[]) => ({ items, total: items.length });
 /** A list with the drift of its items, and the recorded objects that no longer exist. */
 function driftListOf<K extends Exclude<Kind, 'Namespace'>>(kind: K, cluster: string, items: Tracked[K][], ns?: string) {
   const missing = store.missing(cluster, kind, ns);
+  return driftList(kind, cluster, items, missing);
+}
+
+/** A namespaced list, narrowed by ?labelSelector=. With a selector, like the backend, `missing` is left out. */
+function selectedListOf<K extends 'Capp' | 'ConfigMap' | 'Secret'>(res: ServerResponse, query: URLSearchParams, kind: K, cluster: string, items: Tracked[K][], ns: string) {
+  guarded(res, () => {
+    const select = selectorOf(query);
+    if (!select) return send(res, 200, driftListOf(kind, cluster, items, ns));
+    send(res, 200, driftList(kind, cluster, items.filter((o) => select(o.labels)), []));
+  });
+}
+
+function driftList<K extends Exclude<Kind, 'Namespace'>>(kind: K, cluster: string, items: Tracked[K][], missing: ReturnType<typeof store.missing>) {
   return {
     ...listOf(items.map((o) => store.withDrift({ cluster, kind, namespace: o.namespace, name: o.name }, o))),
     ...(missing.length ? { missing } : {}),
@@ -368,9 +386,9 @@ route('GET', '/api/v1/clusters/:cluster/configmaps', ({ res, params }) => {
   const r = store.listConfigMaps(params.cluster);
   r ? send(res, 200, driftListOf('ConfigMap', params.cluster, r)) : notFound(res, 'cluster');
 });
-route('GET', CM, ({ res, params }) => {
+route('GET', CM, ({ res, params, query }) => {
   const r = store.listConfigMaps(params.cluster, params.namespace);
-  r ? send(res, 200, driftListOf('ConfigMap', params.cluster, r, params.namespace)) : notFound(res, `namespace "${params.namespace}"`);
+  r ? selectedListOf(res, query, 'ConfigMap', params.cluster, r, params.namespace) : notFound(res, `namespace "${params.namespace}"`);
 });
 route('GET', `${CM}/names`, ({ res, params }) => {
   const r = store.listConfigMapNames(params.cluster, params.namespace);
@@ -410,9 +428,9 @@ route('GET', '/api/v1/clusters/:cluster/secrets', ({ res, params }) => {
   const r = store.listSecrets(params.cluster);
   r ? send(res, 200, driftListOf('Secret', params.cluster, r)) : notFound(res, 'cluster');
 });
-route('GET', SEC, ({ res, params }) => {
+route('GET', SEC, ({ res, params, query }) => {
   const r = store.listSecrets(params.cluster, params.namespace);
-  r ? send(res, 200, driftListOf('Secret', params.cluster, r, params.namespace)) : notFound(res, `namespace "${params.namespace}"`);
+  r ? selectedListOf(res, query, 'Secret', params.cluster, r, params.namespace) : notFound(res, `namespace "${params.namespace}"`);
 });
 route('GET', `${SEC}/names`, ({ res, params }) => {
   const r = store.listSecretNames(params.cluster, params.namespace);
@@ -463,9 +481,9 @@ route('GET', '/api/v1/clusters/:cluster/capps', ({ res, params }) => {
   const r = store.listCapps(params.cluster);
   r ? send(res, 200, driftListOf('Capp', params.cluster, r)) : notFound(res, 'cluster');
 });
-route('GET', CAPP, ({ res, params }) => {
+route('GET', CAPP, ({ res, params, query }) => {
   const r = store.listCapps(params.cluster, params.namespace);
-  r ? send(res, 200, driftListOf('Capp', params.cluster, r, params.namespace)) : notFound(res, `namespace "${params.namespace}"`);
+  r ? selectedListOf(res, query, 'Capp', params.cluster, r, params.namespace) : notFound(res, `namespace "${params.namespace}"`);
 });
 route('POST', CAPP, ({ res, params, body }) => {
   if (!checkCapp(res, body, true)) return;
@@ -676,10 +694,56 @@ const server = createServer((req, res) => {
   });
 });
 
+/**
+ * What studio's publish writes through capp-backend, each object labelled
+ * with its app: the Capp, the runtime Secret and a function. Existing ones are kept.
+ */
+function deployStudioApp(cluster: string, ns: string, app: string): void {
+  const labels = { 'studio.rcs.dana.io/app': app };
+  const secret = `studio-rt-${app}`;
+  try {
+    if (!store.getSecret(cluster, ns, secret)) {
+      store.createSecret(cluster, ns, { name: secret, namespace: ns, type: 'Opaque', labels, data: {
+        RCS_DATA_PROVIDER: 'http', RCS_DATA_URL: `http://${app}.${ns}.svc.cluster.local/_rcs/data`, RCS_DATA_TOKEN: 'mock-token', RCS_APP_ID: `${cluster}/${ns}/${app}`,
+      } });
+    }
+    if (!store.getCapp(cluster, ns, app)) {
+      store.createCapp(cluster, ns, {
+        name: app, labels, containerName: 'app', containerPort: 3000, scaleSpec: { maxReplicas: 1 },
+        imageUpdate: { repository: `registry.example.com/rcs-apps/${cluster}/${ns}/${app}`, tag: 'latest', credentialsSecretRef: 'studio-registry' },
+        routeSpec: { hostname: `${app}-${ns}.apps.example.com`, tlsEnabled: true },
+      });
+    }
+    deployStudioFunction(cluster, ns, app, 'report');
+  } catch (e) {
+    console.log(`[mock] could not deploy studio app ${app}: ${String(e)}`);
+  }
+}
+
 const seed = seedStore(store);
 for (const c of store.listClusters()) {
   seedCfunc(c.name, (store.listNamespaces(c.name)?.items ?? []).map((ns) => ns.name));
 }
+if (STUDIO_PORT > 0) {
+  startStudioMock(STUDIO_PORT, {
+    world: {
+      clusters: () => store.listClusters().filter((c) => c.healthy).map((c) => c.name),
+      namespaces: (cluster) => {
+        const items = store.listNamespaces(cluster)?.items;
+        if (!items) return undefined;
+        const allowed = accessibleNamespaces(cluster);
+        return items.map((ns) => ns.name).filter((name) => !allowed || allowed.has(name));
+      },
+      deploy: (cluster, ns, app) => deployStudioApp(cluster, ns, app),
+    },
+    // Studio checks the console's token with capp-backend (whoami).
+    whoami: (req) => (auth.authenticate(req) ? { username: auth.userOf(req) || 'mock-user', groups: [] } : undefined),
+    consoleUrl: process.env.MOCK_FRONTEND_URL ?? 'http://localhost:3000',
+    publicUrl: `http://localhost:${STUDIO_PORT}`,
+    log: (line) => console.log(`[studio] ${line}`),
+  }).on('listening', () => console.log(`[mock] studio mock listening on http://localhost:${STUDIO_PORT}`));
+}
+
 server.listen(PORT, () => {
   console.log(`[mock] capp-backend mock listening on http://localhost:${PORT}`);
   console.log(`[mock] seed=${seed} (MOCK_SEED=${seed} to reproduce)  auth=${auth.authMode}  latency=${LATENCY_MS}ms  desired-state=${desiredStateMode}`);

@@ -18,7 +18,6 @@ import { Sheet } from './Sheet'
 import { ScrollContainerContext } from './ScrollContainer'
 import { InkLandscape } from '@/components/landscape/InkLandscape'
 import { DriftPrompt } from '@/components/backup/DriftPrompt'
-import { cn } from '@/lib/utils'
 
 /** Route patterns that render as dashboard pages (no default Sheet wrapper). */
 export const DASHBOARD_ROUTES: string[] = [
@@ -38,6 +37,9 @@ export const DASHBOARD_ROUTES: string[] = [
   '/secrets/:namespace/:name/edit',
   '/configmaps/:namespace/:name/edit',
   '/capps/:namespace/:name/revisions',
+  '/studio',
+  '/studio/apps/:namespace/:app',
+  '/studio/sessions/:id',
 ]
 
 export function isDashboardRoute(pathname: string): boolean {
@@ -50,6 +52,7 @@ export function stationForPath(pathname: string): number {
     : pathname.startsWith('/pools') ? 0.3
     : pathname.startsWith('/secrets') ? 0.45
     : pathname.startsWith('/configmaps') ? 0.9
+    : pathname.startsWith('/studio') ? 0.7
     : 0
   const segments = pathname.split('/').filter(Boolean)
   let offset = 0
@@ -90,10 +93,9 @@ export const AppShell: React.FC = () => {
             initial="initial"
             animate="enter"
             exit="exit"
-            className={cn(
-              'mx-auto mt-24 mb-10 w-[calc(100%-32px)] sm:w-[calc(100%-64px)]',
-              dashboard ? 'max-w-[1360px]' : 'max-w-[1440px]'
-            )}
+            // Every page uses the window's width; elements that read badly when
+            // stretched (forms, prose) cap their own width.
+            className="mx-auto mt-24 mb-10 w-[calc(100%-32px)] max-w-none sm:w-[calc(100%-64px)]"
           >
             <Suspense fallback={<div className="min-h-[60vh]" />}>
               {dashboard ? <Outlet /> : <Sheet><Outlet /></Sheet>}

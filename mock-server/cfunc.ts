@@ -3,6 +3,7 @@
  * Env: MOCK_CFUNC=off leaves every cfunc route out, MOCK_CFUNC=pools leaves the
  * function routes out, like a backend with the feature turned off.
  */
+import { applyLabels, checkLabels, selectorOf } from './labels';
 import type { ServerResponse } from 'node:http';
 import type {
   BuildStatus,
@@ -127,6 +128,8 @@ function buildPool(ns: string, req: PoolRequest, existing?: PoolResponse): PoolR
 }
 
 function checkFunction(cluster: string, ns: string, req: FunctionRequest): string | undefined {
+  const labels = labelsProblem(req.labels);
+  if (labels) return labels;
   if (!req.pool || !pools.has(key(cluster, ns, req.pool))) return `pool "${req.pool}" not found in namespace ${ns}`;
   if (!req.source?.url?.startsWith('https://')) return 'source.url must be an https URL under the git base URL';
   const triggers = req.triggers ?? [];
@@ -142,6 +145,16 @@ function checkFunction(cluster: string, ns: string, req: FunctionRequest): strin
   }
   const timeout = req.timeoutSeconds ?? 60;
   if (timeout < 1 || timeout > 300) return 'timeoutSeconds must be between 1 and 300';
+  return undefined;
+}
+
+/** The 400 message for labels outside the client prefixes, if any. */
+function labelsProblem(labels: unknown): string | undefined {
+  try {
+    checkLabels(labels);
+  } catch (e) {
+    return (e as Error).message;
+  }
   return undefined;
 }
 
@@ -172,6 +185,7 @@ function buildFunction(cluster: string, ns: string, req: FunctionRequest, existi
       createdAt: existing?.response.createdAt ?? new Date().toISOString(),
       uid: existing?.response.uid ?? uid(),
       resourceVersion: String(++counter),
+      ...((req.labels ?? existing?.response.labels) ? { labels: applyLabels(existing?.response.labels, req.labels) } : {}),
       pool: req.pool,
       source: { url: req.source.url, ref: req.source.ref, path: req.source.path, build: builds, commit: hash() },
       entrypoint: req.entrypoint,
@@ -280,7 +294,14 @@ export function registerCfuncRoutes({ route, send, error, hasNamespace }: CfuncD
     send(res, 200, listOf(inScope(functions, params.cluster).map(present))));
   route('GET', FUNCTIONS, (ctx) => {
     if (noNamespace(ctx)) return;
-    send(ctx.res, 200, listOf(inScope(functions, ctx.params.cluster, ctx.params.namespace).map(present)));
+    let select: ReturnType<typeof selectorOf>;
+    try {
+      select = selectorOf(ctx.query);
+    } catch (e) {
+      return bad(ctx.res, (e as Error).message);
+    }
+    const items = inScope(functions, ctx.params.cluster, ctx.params.namespace).map(present);
+    send(ctx.res, 200, listOf(select ? items.filter((f) => select(f.labels)) : items));
   });
   route('POST', FUNCTIONS, (ctx) => {
     if (noNamespace(ctx)) return;
@@ -402,4 +423,21 @@ export function seedCfunc(cluster: string, namespaces: string[]): void {
       functions.set(key(cluster, ns, req.name), stored);
     }
   });
+}
+
+/** A studio app's function, as studio deploys it: labelled with its app. Kept when it exists. */
+export function deployStudioFunction(cluster: string, ns: string, app: string, fn: string): void {
+  if (MODE === 'off' || MODE === 'pools') return;
+  const k = key(cluster, ns, `${app}-${fn}`);
+  if (functions.has(k)) return;
+  const pool = [...pools.values()].find((p) => p.namespace === ns);
+  if (!pool) return;
+  const stored = buildFunction(cluster, ns, {
+    name: `${app}-${fn}`, pool: pool.name, labels: { 'studio.rcs.dana.io/app': app },
+    source: { url: `https://git.example.com/rcs-apps/${cluster}/${ns}/${app}.git`, path: `functions/${fn}/dist/index.js`, build: false },
+    secretVolumes: [{ secretName: `studio-rt-${app}` }],
+    triggers: [{ name: 'cron-0', type: 'cron', schedule: '0 * * * *' }],
+  });
+  stored.deployedAt -= BUILD_RUNNING_MS;
+  functions.set(k, stored);
 }

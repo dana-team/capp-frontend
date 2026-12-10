@@ -23,6 +23,7 @@ import { TONE_TEXT, functionHealth, isBuilding, toFunctionRequest, triggerTone }
 import { formatTimestamp, relativeTime } from '@/utils/time'
 import { cn } from '@/lib/utils'
 import { NO_AUTO_REFETCH } from '@/lib/query'
+import { StudioAppLink } from '@/components/studio/StudioAppLink'
 
 const BUILD_LABEL: Record<BuildStatus, string> = {
   '': 'Not started',
@@ -157,6 +158,7 @@ export const FunctionDetailPage: React.FC = () => {
                   <span className={cn('font-medium', TONE_TEXT[health.tone])}>{health.label.toLowerCase()}</span>
                 </span>
                 <Badge variant="namespace">{fn.namespace}</Badge>
+                <StudioAppLink namespace={fn.namespace} labels={fn.labels} />
                 {fn.uid && <span className="font-mono text-xs text-text-muted">{fn.uid}</span>}
               </>
             }

@@ -4,6 +4,7 @@ import type { Drift, DriftMissing } from './drift';
 export interface ConfigMapRequest {
   name: string;
   namespace: string;
+  labels?: Record<string, string>;
   data: Record<string, string>;
 }
 
@@ -30,4 +31,6 @@ export interface ConfigMapListResponse {
 
 export interface ConfigMapUpdateRequest {
   data: Record<string, string>;
+  /** Omitted: the ConfigMap keeps its labels. */
+  labels?: Record<string, string>;
 }
