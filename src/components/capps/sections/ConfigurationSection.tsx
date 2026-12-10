@@ -378,7 +378,7 @@ export const ConfigurationSection: React.FC<ConfigurationSectionProps> = ({
           </div>
         )} />
         {watch('imageMode') === 'tracked' ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Controller name="imageRepository" control={control} render={({ field }) => <Input label="Repository" required placeholder="registry.example.com/org/image" {...field} />} />
+          <Controller name="imageRepository" control={control} render={({ field }) => <Input label="Repository" required placeholder="registry.example.com/org/image" error={errors.imageRepository?.message} {...field} />} />
           <Controller name="imageCredentialsSecretRef" control={control} render={({ field }) => <Input label="Registry credentials Secret" required placeholder="registry-credentials" hint="Secret name in this namespace" {...field} />} />
           <Controller name="imageTag" control={control} render={({ field }) => <Input label="Exact tag" placeholder="stable" hint="Use this or SemVer, not both" {...field} />} />
           <Controller name="imageSemver" control={control} render={({ field }) => <Input label="SemVer range" placeholder=">=1.2.0 <2.0.0" hint="Use this or an exact tag, not both" {...field} />} />

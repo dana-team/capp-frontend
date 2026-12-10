@@ -139,7 +139,7 @@ const schema = z.object({
   cpuLimit: z.string().optional().default(''),
   memoryRequest: z.string().optional().default(''),
   memoryLimit: z.string().optional().default(''),
-  image: z.string().min(1, "Container image is required"),
+  image: z.string(),
   imageMode: z.enum(['static', 'tracked']),
   imageRepository: z.string(),
   imageCredentialsSecretRef: z.string(),
@@ -228,6 +228,13 @@ const schema = z.object({
     mountPath: z.string().min(1, "Mount path is required"),
   })).default([]),
 }).superRefine((values, ctx) => {
+  if (values.imageMode === 'tracked') {
+    if (!values.imageRepository.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Image repository is required', path: ['imageRepository'] });
+    }
+  } else if (!values.image.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Container image is required', path: ['image'] });
+  }
   if (values.sizingMode === 'custom') {
     if (!values.cpuRequest && !values.cpuLimit && !values.memoryRequest && !values.memoryLimit) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'At least one resource field is required', path: ['cpuRequest'] });
@@ -615,6 +622,18 @@ export const CappForm: React.FC<CappFormProps> = ({
   };
 
   const errorKeys = Object.keys(errors);
+  const validationMessages = Object.values(errors).flatMap((fieldError) => {
+    if (!fieldError || typeof fieldError !== 'object') return [];
+    const messages: string[] = [];
+    const collectMessages = (value: unknown) => {
+      if (!value || typeof value !== 'object') return;
+      const errorValue = value as Record<string, unknown>;
+      if (typeof errorValue.message === 'string') messages.push(errorValue.message);
+      Object.values(errorValue).forEach(collectMessages);
+    };
+    collectMessages(fieldError);
+    return messages;
+  });
   const indexItems = SECTION_LABELS.map(([id, label]) => ({
     id,
     label,
@@ -696,6 +715,16 @@ export const CappForm: React.FC<CappFormProps> = ({
         <Alert variant="destructive" className="max-w-xl bg-card shadow-[0_18px_50px_-18px_hsl(var(--text)/0.35)]">
           <WarningCircleIcon className="h-4 w-4" />
           <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+      {activeTab === "yaml" && validationMessages.length > 0 && (
+        <Alert variant="destructive" className="max-w-xl bg-card shadow-[0_18px_50px_-18px_hsl(var(--text)/0.35)]">
+          <WarningCircleIcon className="h-4 w-4" />
+          <AlertDescription>
+            <ul className="list-disc pl-4">
+              {validationMessages.map((message, index) => <li key={`${message}-${index}`}>{message}</li>)}
+            </ul>
+          </AlertDescription>
         </Alert>
       )}
       <div className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 shadow-[0_18px_50px_-18px_hsl(var(--text)/0.45)]">
@@ -851,7 +880,7 @@ export const CappForm: React.FC<CappFormProps> = ({
               type="button"
               variant="primary"
               loading={isLoading}
-              onClick={async () => handleFormSubmit()}
+              onClick={handleSubmit(handleFormSubmit)}
             >
               {submitLabel}
             </Button>,
