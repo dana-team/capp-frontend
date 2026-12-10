@@ -16,6 +16,7 @@
  *
  * All DTO shapes come from the frontend types, so drift fails to compile.
  */
+import { applyLabels, checkLabels } from './labels';
 import { createHash } from 'node:crypto';
 import { ANNOTATION_ROLLOUT } from '../src/types/capp';
 import { cappConditions } from './conditions';
@@ -376,7 +377,7 @@ export class MockStore {
 
   private buildCapp(ns: string, req: CappRequest, prev?: CappResponse): CappResponse {
     const now = new Date().toISOString();
-    const { customResources, name, namespace: _ns, ...rest } = req;
+    const { customResources, name, namespace: _ns, labels, ...rest } = req;
     const resources = customResources ?? (req.size ? SIZES[req.size] : undefined);
     const state = req.state ?? 'enabled';
     // Like the backend, an omitted port keeps the current one.
@@ -392,7 +393,7 @@ export class MockStore {
       createdAt: prev?.createdAt ?? now,
       uid: prev?.uid ?? crypto.randomUUID(),
       resourceVersion: this.nextRV(),
-      ...(prev?.labels ? { labels: prev.labels } : {}),
+      ...((labels ?? prev?.labels) ? { labels: applyLabels(prev?.labels, labels) } : {}),
       ...(prev?.annotations ? { annotations: prev.annotations } : {}),
       status: {
         conditions: [],
@@ -412,6 +413,7 @@ export class MockStore {
     if (!c) return undefined;
     this.requireNs(c, ns);
     if (c.capps.has(key(ns, req.name))) throw new ConflictError(`capp "${req.name}" already exists`);
+    checkLabels(req.labels);
     const capp = this.buildCapp(ns, req);
     initialRollout(capp);
     c.capps.set(key(ns, req.name), capp);
@@ -425,6 +427,7 @@ export class MockStore {
     const live = c?.capps.get(key(ns, name));
     if (!c || !live) return undefined;
     const ref: Ref<'Capp'> = { cluster, kind: 'Capp', namespace: ns, name };
+    checkLabels(req.labels);
     const capp = this.buildCapp(ns, { ...req, name }, this.updateBase(ref, live, onDrift));
     updateRollout(live, capp, Date.now());
     c.capps.set(key(ns, name), capp);
@@ -635,7 +638,10 @@ export class MockStore {
     if (!c) return undefined;
     this.requireNs(c, ns);
     if (c.configMaps.has(key(ns, req.name))) throw new ConflictError(`configmap "${req.name}" already exists`);
+    checkLabels(req.labels);
     const cm: ConfigMapResponse = { name: req.name, namespace: ns, data: req.data ?? {}, ...this.meta() };
+    const cmLabels = applyLabels(cm.labels, req.labels);
+    if (cmLabels) cm.labels = cmLabels;
     c.configMaps.set(key(ns, req.name), cm);
     this.desired.save({ cluster, kind: 'ConfigMap', namespace: ns, name: req.name }, cm);
     return cm;
@@ -645,7 +651,9 @@ export class MockStore {
     const live = c?.configMaps.get(key(ns, name));
     if (!c || !live) return undefined;
     const ref: Ref<'ConfigMap'> = { cluster, kind: 'ConfigMap', namespace: ns, name };
-    const next = { ...this.updateBase(ref, live, onDrift), data: req.data ?? {}, resourceVersion: this.nextRV() };
+    checkLabels(req.labels);
+    const base = this.updateBase(ref, live, onDrift);
+    const next = { ...base, labels: applyLabels(base.labels, req.labels), data: req.data ?? {}, resourceVersion: this.nextRV() };
     c.configMaps.set(key(ns, name), next);
     this.desired.save(ref, next);
     return next;
@@ -683,6 +691,9 @@ export class MockStore {
       data: req.data ?? {},
       ...this.meta(),
     };
+    checkLabels(req.labels);
+    const sLabels = applyLabels(s.labels, req.labels);
+    if (sLabels) s.labels = sLabels;
     c.secrets.set(key(ns, req.name), s);
     this.desired.save({ cluster, kind: 'Secret', namespace: ns, name: req.name }, s);
     return s;
@@ -692,7 +703,9 @@ export class MockStore {
     const live = c?.secrets.get(key(ns, name));
     if (!c || !live) return undefined;
     const ref: Ref<'Secret'> = { cluster, kind: 'Secret', namespace: ns, name };
-    const next = { ...this.updateBase(ref, live, onDrift), data: req.data ?? {}, resourceVersion: this.nextRV() };
+    checkLabels(req.labels);
+    const base = this.updateBase(ref, live, onDrift);
+    const next = { ...base, labels: applyLabels(base.labels, req.labels), data: req.data ?? {}, resourceVersion: this.nextRV() };
     c.secrets.set(key(ns, name), next);
     this.desired.save(ref, next);
     return next;

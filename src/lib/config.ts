@@ -2,7 +2,23 @@ declare global {
   interface Window {
     CAPP_BACKEND_URL?: string
     CAPP_GIT_SYSTEM_USER?: string
+    CAPP_STUDIO_URL?: string
   }
+}
+
+/** A Caddy template value, or undefined when Caddy did not render it (Vite dev server). */
+function rendered(value: string | undefined): string | undefined {
+  return value && !value.startsWith('{{') ? value : undefined
+}
+
+/**
+ * Studio's URL (RCS Studio, the app builder), or "" when the console has no
+ * studio: then the Studio section is hidden.
+ *   1. window.CAPP_STUDIO_URL — injected at runtime by Caddy templates (production)
+ *   2. import.meta.env.VITE_STUDIO_URL — for development (npm run dev:mock sets it)
+ */
+export function getStudioUrl(): string {
+  return (rendered(window.CAPP_STUDIO_URL) ?? import.meta.env.VITE_STUDIO_URL ?? '').replace(/\/+$/, '')
 }
 
 /**
