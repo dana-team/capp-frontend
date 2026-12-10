@@ -10,6 +10,7 @@ import { StatTile } from '@/components/layout/StatTile'
 import { DetailHeader, SectionSheet, DataTable, rowCls } from '@/components/layout/DetailParts'
 import { ConfigMapResponse } from '@/types/configmap'
 import { formatTimestamp, relativeTime } from '@/utils/time'
+import { StudioAppLink } from '@/components/studio/StudioAppLink'
 
 interface ConfigMapDetailProps {
   configMap: ConfigMapResponse
@@ -29,6 +30,7 @@ export const ConfigMapDetail: React.FC<ConfigMapDetailProps> = ({ configMap, onD
         meta={
           <>
             <Badge variant="namespace">{namespace}</Badge>
+            <StudioAppLink namespace={namespace} labels={configMap.labels} />
             {configMap.uid && (
               <span className="font-mono text-xs text-text-muted">
                 {configMap.uid.slice(0, 8)}…

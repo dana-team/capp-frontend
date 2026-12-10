@@ -63,11 +63,13 @@ export const SectionSheet: React.FC<{
   children: React.ReactNode
 }> = ({ title, aside, className, defaultOpen = true, children }) => {
   const [open, setOpen] = useState(defaultOpen)
+  const headingId = useId()
   const bodyId = useId()
 
+  // The heading names the section, so it is a landmark screen readers can jump to.
   return (
-    <Sheet as="section" className={cn('overflow-hidden', className)}>
-      <h2>
+    <Sheet as="section" aria-labelledby={headingId} className={cn('overflow-hidden', className)}>
+      <h2 id={headingId}>
         <button
           type="button"
           aria-expanded={open}
@@ -86,7 +88,9 @@ export const SectionSheet: React.FC<{
             />
             {title}
           </span>
-          {aside && <span className="text-xs tabular-nums text-text-muted">{aside}</span>}
+          {aside !== undefined && aside !== null && aside !== false && (
+            <span className="text-xs tabular-nums text-text-muted">{aside}</span>
+          )}
         </button>
       </h2>
       {open && <div id={bodyId} className="p-5">{children}</div>}

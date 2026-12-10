@@ -1,4 +1,5 @@
 import { backendClient, clusterBase } from './client';
+import { selectorQuery } from '@/lib/studioApp';
 import { ConfigMapListResponse, ConfigMapRequest, ConfigMapResponse, ConfigMapUpdateRequest } from '@/types/configmap';
 
 
@@ -8,9 +9,9 @@ export function listConfigMaps(cluster: string): Promise<ConfigMapListResponse> 
 }
 
 
-export function listConfigMapsInNamespace(cluster: string, namespace: string): Promise<ConfigMapListResponse> {
+export function listConfigMapsInNamespace(cluster: string, namespace: string, labelSelector?: string): Promise<ConfigMapListResponse> {
   return backendClient<ConfigMapListResponse>(
-    `${clusterBase(cluster)}/namespaces/${encodeURIComponent(namespace)}/configmaps`
+    `${clusterBase(cluster)}/namespaces/${encodeURIComponent(namespace)}/configmaps${selectorQuery(labelSelector)}`
   );
 }
 
