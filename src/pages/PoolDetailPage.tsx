@@ -11,7 +11,7 @@ import { Sheet } from '@/components/layout/Sheet'
 import { StatBand } from '@/components/layout/StatBand'
 import { StatTile, toneDot } from '@/components/layout/StatTile'
 import { ConditionsSection, TileValue } from '@/components/cfunc/ConditionsSection'
-import { FlavorLogo } from '@/components/cfunc/FlavorLogo'
+import { FlavorLogo, flavorName } from '@/components/cfunc/FlavorLogo'
 import { ConfirmDeleteDialog } from '@/components/cfunc/ConfirmDeleteDialog'
 import { useCfuncFeatures, useDeletePool, useFunctions, usePool } from '@/hooks/useCfunc'
 import type { EnvVar } from '@/types/capp'
@@ -114,7 +114,7 @@ export const PoolDetailPage: React.FC = () => {
               <>
                 <Badge variant="secondary" className="gap-1.5 py-1 pl-1.5">
                   <FlavorLogo flavor={pool.flavor} size="sm" bare />
-                  {pool.flavor || 'custom runtime'}
+                  {pool.flavor ? flavorName(pool.flavor) : 'custom runtime'}
                 </Badge>
                 {pool.advanced && <Badge variant="default">custom settings</Badge>}
               </>
@@ -154,7 +154,7 @@ export const PoolDetailPage: React.FC = () => {
               <div className="mt-3 min-w-0">
                 <div className="flex h-[34px] min-w-0 items-center gap-3">
                   <FlavorLogo flavor={pool.flavor} size="lg" />
-                  <div className="truncate font-display text-[28px] font-medium leading-[1.2] text-text">{pool.flavor || '—'}</div>
+                  <div className="truncate font-display text-[28px] font-medium leading-[1.2] text-text">{pool.flavor ? flavorName(pool.flavor) : '—'}</div>
                 </div>
                 {!pool.flavor && (
                   <div className="mt-2 truncate text-xs text-text-muted">The image matches no configured flavor</div>

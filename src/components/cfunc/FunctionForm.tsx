@@ -23,7 +23,7 @@ import { getGitSystemUser } from '@/lib/config'
 import {
   AddButton, DNS_LABEL, DNS_LABEL_MESSAGE, FormShell, ItemCard, Switch, optionalInt, optionalIntMessage,
 } from './FormParts'
-import { FlavorLabel, FlavorLogo } from './FlavorLogo'
+import { FlavorLabel, FlavorLogo, flavorName } from './FlavorLogo'
 import { SourceLogo, TriggerIcon } from './BrandMark'
 
 const MAX_TRIGGERS = 10
@@ -416,7 +416,7 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
                     ...withCurrent((pools ?? []).map((p) => p.name), field.value).map((o) => {
                       // A native option cannot show the logo, so it names the flavor.
                       const flavor = pools?.find((p) => p.name === o.value)?.flavor
-                      return flavor ? { ...o, label: `${o.label}\u2002·\u2002${flavor}` } : o
+                      return flavor ? { ...o, label: `${o.label}\u2002·\u2002${flavorName(flavor)}` } : o
                     }),
                     ...(pools?.length ? [{ value: POOL_SEPARATOR, label: '──────────', disabled: true }] : []),
                     { value: CREATE_POOL, label: '+ Create new Pool…' },

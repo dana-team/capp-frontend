@@ -55,6 +55,11 @@ export function flavorBrand(flavor: string | undefined): Brand | undefined {
   return undefined
 }
 
+/** A flavor name for display, with dots for its dashes (python3-13 → python3.13). */
+export function flavorName(flavor: string): string {
+  return flavor.replace(/-/g, '.')
+}
+
 /** CSS variables --flavor and --flavor-dark with the brand colors, for tinting nearby elements. */
 export function flavorVars(flavor: string | undefined): React.CSSProperties | undefined {
   const brand = flavorBrand(flavor)
@@ -79,7 +84,7 @@ export const FlavorLogo: React.FC<{
     return (
       <BrandMark
         {...rest}
-        title={flavor ? `${flavor} (custom)` : 'Custom runtime'}
+        title={flavor ? `${flavorName(flavor)} (custom)` : 'Custom runtime'}
         glyph={(px) => <CodeIcon size={px} weight="bold" aria-hidden className="shrink-0" />}
       />
     )
@@ -103,7 +108,7 @@ export const FlavorLabel: React.FC<{
 }> = ({ flavor, fallback = 'custom', className }) => (
   <span className={cn('inline-flex min-w-0 items-center gap-1.5', className)}>
     <FlavorLogo flavor={flavor} size="sm" bare />
-    <span className="truncate">{flavor || fallback}</span>
+    <span className="truncate">{flavor ? flavorName(flavor) : fallback}</span>
   </span>
 )
 
@@ -154,7 +159,7 @@ export const FlavorPicker: React.FC<{
                 className="sr-only"
               />
               <FlavorLogo flavor={flavor} size="md" />
-              <span className="min-w-0 flex-1 truncate font-mono text-sm text-text">{flavor}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-sm text-text">{flavorName(flavor)}</span>
               <span
                 aria-hidden
                 className={cn(

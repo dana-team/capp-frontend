@@ -6,7 +6,7 @@ import { StatTile } from '@/components/layout/StatTile'
 import { ResourceListSheet, type ListColumn } from '@/components/cfunc/ResourceListSheet'
 import { ConfirmDeleteDialog } from '@/components/cfunc/ConfirmDeleteDialog'
 import { useNamespaceContext } from '@/context/NamespaceContext'
-import { FlavorLogo } from '@/components/cfunc/FlavorLogo'
+import { FlavorLogo, flavorName } from '@/components/cfunc/FlavorLogo'
 import { TriggerIcon, markVars, triggerColor } from '@/components/cfunc/BrandMark'
 import { useDeleteFunction, useFunctions, usePools } from '@/hooks/useCfunc'
 import type { FunctionResponse } from '@/types/cfunc'
@@ -147,7 +147,7 @@ export const FunctionListPage: React.FC = () => {
         columns={listColumns}
         subline={(f) => [f.source.url, f.source.path].filter(Boolean).join(' · ')}
         health={functionHealth}
-        searchText={(f) => `${f.pool} ${flavorOf(f) ?? ''} ${f.source.url}`}
+        searchText={(f) => `${f.pool} ${flavorOf(f) ?? ''} ${flavorName(flavorOf(f) ?? '')} ${f.source.url}`}
         emptyDescription="A Function is code from a git repository that runs in a Pool, with the triggers that call it."
         onCreate={() => navigate('/functions/new')}
         onDelete={(f) => { setDeleteTarget(f); setDeleteError(null) }}
