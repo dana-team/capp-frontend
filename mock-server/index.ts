@@ -24,7 +24,7 @@ import { streamLogs } from './logs';
 import { strategyError } from './rollouts';
 import { seedStore } from './seed';
 import * as auth from './auth';
-import { registerCfuncRoutes, seedCfunc } from './cfunc';
+import { boundFunctions, registerCfuncRoutes, seedCfunc } from './cfunc';
 
 const PORT = Number(process.env.PORT) || 8080;
 const LATENCY_MS = Number(process.env.MOCK_LATENCY_MS) || 0;
@@ -343,21 +343,26 @@ route('DELETE', `${NS}/:namespace`, ({ res, params }) => {
   sendWritten(res, 204);
 });
 
-/** Registers a kind's /bound route. Its functions stay empty: the mock's do not read files. */
+/** Registers a kind's /bound route. */
 function boundRoute(pattern: string, kind: BoundResourceKind): void {
   route('GET', `${pattern}/:name/bound`, ({ res, params }) => {
     const { cluster, namespace, name } = params;
     const exists = kind === 'secret' ? store.getSecret(cluster, namespace, name) : store.getConfigMap(cluster, namespace, name);
     if (!exists) return notFound(res, `${kind} "${name}"`);
-    send(res, 200, { ...store.boundCapps(cluster, kind, namespace, name), boundFunctions: [] });
+    send(res, 200, { ...store.boundCapps(cluster, kind, namespace, name), boundFunctions: boundFunctions(cluster, kind, namespace, name) });
   });
 }
 
-/** Returns true (after replying 409) when capps still use the resource. */
+/** Returns true (after replying 409) when capps or functions still use the resource. */
 function inUse(res: ServerResponse, kind: BoundResourceKind, { cluster, namespace, name }: Record<string, string>): boolean {
   const { boundCapps } = store.boundCapps(cluster, kind, namespace, name);
-  if (boundCapps.length) error(res, 409, 'CONFLICT', `${kind} ${name} is still in use by Capps: ${boundCapps.join(', ')}`);
-  return boundCapps.length > 0;
+  if (boundCapps.length) {
+    error(res, 409, 'CONFLICT', `${kind} ${name} is still in use by Capps: ${boundCapps.join(', ')}`);
+    return true;
+  }
+  const fns = boundFunctions(cluster, kind, namespace, name);
+  if (fns.length) error(res, 409, 'CONFLICT', `${kind} ${name} is still in use by functions: ${fns.join(', ')}`);
+  return fns.length > 0;
 }
 
 // ── ConfigMaps ───────────────────────────────────────────────────────────────

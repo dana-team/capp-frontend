@@ -359,6 +359,17 @@ export function registerCfuncRoutes({ route, send, error, hasNamespace }: CfuncD
 }
 
 /** Puts a few pools and functions in the given namespaces, so the pages are not empty. */
+/** Functions that mount a secret or configmap; none while functions are turned off. */
+export function boundFunctions(cluster: string, kind: 'configmap' | 'secret', ns: string, name: string): string[] {
+  if (MODE !== 'on') return [];
+  return inScope(functions, cluster, ns)
+    .filter(({ response: f }) => kind === 'secret'
+      ? f.secretVolumes?.some((v) => v.secretName === name)
+      : f.configMapVolumes?.some((v) => v.configMapName === name))
+    .map(({ response: f }) => f.name)
+    .sort();
+}
+
 export function seedCfunc(cluster: string, namespaces: string[]): void {
   if (MODE === 'off') return;
   const examples = 'https://github.com/fission/examples';

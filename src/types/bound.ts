@@ -7,6 +7,8 @@ export interface BoundCappsResponse {
   boundCapps: string[];
   /** Subset of boundCapps that roll out when the resource's data changes. */
   toReload: string[];
+  /** cfunc functions in the namespace that read the resource as files. Deletion is refused while non-empty. Empty when the backend does not serve cfunc. */
+  boundFunctions: string[];
 }
 
 export const BOUND_KIND_LABEL: Record<BoundResourceKind, string> = {
