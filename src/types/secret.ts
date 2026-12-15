@@ -4,6 +4,7 @@ import type { Drift, DriftMissing } from './drift';
 export interface SecretRequest {
   name: string;
   namespace: string;
+  labels?: Record<string, string>;
   type?: string;
   data: Record<string, string>;
 }
@@ -32,4 +33,6 @@ export interface SecretListResponse {
 
 export interface SecretUpdateRequest {
   data: Record<string, string>;
+  /** Omitted: the Secret keeps its labels. */
+  labels?: Record<string, string>;
 }

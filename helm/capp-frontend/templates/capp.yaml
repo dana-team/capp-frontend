@@ -20,7 +20,7 @@ spec:
             ports:
               - containerPort: 8080
                 protocol: TCP
-            {{- if or .Values.env .Values.backendUrl .Values.gitSystemUser }}
+            {{- if or .Values.env .Values.backendUrl .Values.gitSystemUser .Values.studioUrl }}
             env:
               {{- if .Values.backendUrl }}
               - name: BACKEND_URL
@@ -29,6 +29,10 @@ spec:
               {{- if .Values.gitSystemUser }}
               - name: GIT_SYSTEM_USER
                 value: {{ .Values.gitSystemUser | quote }}
+              {{- end }}
+              {{- if .Values.studioUrl }}
+              - name: STUDIO_URL
+                value: {{ .Values.studioUrl | quote }}
               {{- end }}
               {{- if .Values.env }}
               {{- toYaml .Values.env | nindent 14 }}

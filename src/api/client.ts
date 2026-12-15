@@ -100,8 +100,12 @@ async function doRefresh(): Promise<string> {
   return pair.accessToken
 }
 
-/** Waits for the token refresh in flight, or starts one. */
-function refreshedToken(): Promise<string> {
+/**
+ * Waits for the token refresh in flight, or starts one. When the session
+ * cannot be refreshed, logs out and throws. Also used by the Studio section,
+ * whose API takes the same token.
+ */
+export function refreshedToken(): Promise<string> {
   if (isRefreshing) {
     return new Promise<string>((resolve, reject) => {
       refreshQueue.push({ resolve, reject })
