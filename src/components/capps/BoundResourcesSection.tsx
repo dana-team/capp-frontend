@@ -25,6 +25,7 @@ export const BoundResourcesSection: React.FC<{ capp: CappResponse }> = ({ capp }
     <SectionSheet
       title={<><LinkSimpleIcon size={16} className="text-text-muted" /> Bound resources</>}
       aside={refs.length ? `${refs.length}` : undefined}
+      defaultOpen={false}
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
