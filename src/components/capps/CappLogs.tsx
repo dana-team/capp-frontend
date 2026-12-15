@@ -168,6 +168,7 @@ export const CappLogs: React.FC<{ namespace: string; name: string }> = ({ namesp
   return (
     <SectionSheet
       title="Logs"
+      defaultOpen={false}
       aside={
         <span className="inline-flex items-center gap-2">
           <span className={cn('h-2 w-2 rounded-full', STATUS_DOT[status])} aria-hidden />

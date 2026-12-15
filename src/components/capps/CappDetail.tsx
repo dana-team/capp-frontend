@@ -190,7 +190,7 @@ export const CappDetail: React.FC<CappDetailProps> = ({
       <CappLogs namespace={namespace} name={capp.name} />
 
       {/* Container */}
-      <SectionSheet title="Container">
+      <SectionSheet title="Container" defaultOpen={false}>
         <div className="flex flex-col gap-5">
           <div>
             <p className="mb-1 text-xs text-text-muted">Image</p>
@@ -269,7 +269,7 @@ export const CappDetail: React.FC<CappDetailProps> = ({
       <BoundResourcesSection capp={capp} />
 
       {/* Status Conditions */}
-      <SectionSheet title="Status conditions" aside={capp.status?.conditions?.length ? `${capp.status.conditions.length}` : undefined}>
+      <SectionSheet title="Status conditions" aside={capp.status?.conditions?.length ? `${capp.status.conditions.length}` : undefined} defaultOpen={false}>
         <ConditionsTable capp={capp} />
       </SectionSheet>
 
@@ -277,7 +277,7 @@ export const CappDetail: React.FC<CappDetailProps> = ({
 
       {/* Log */}
       {capp.logSpec && (
-        <SectionSheet title="Log">
+        <SectionSheet title="Log" defaultOpen={false}>
           <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
             <div>
               <dt className="text-xs text-text-muted">Log Host</dt>
@@ -295,7 +295,7 @@ export const CappDetail: React.FC<CappDetailProps> = ({
 
       {/* NFS Volumes */}
       {capp.nfsVolumes && capp.nfsVolumes.length > 0 && (
-        <SectionSheet title="NFS Volumes" aside={`${capp.nfsVolumes.length}`}>
+        <SectionSheet title="NFS Volumes" aside={`${capp.nfsVolumes.length}`} defaultOpen={false}>
           <div className="grid gap-3 sm:grid-cols-2">
             {capp.nfsVolumes.map((vol) => (
               <div key={vol.name} className="rounded-lg border border-border-subtle p-3">

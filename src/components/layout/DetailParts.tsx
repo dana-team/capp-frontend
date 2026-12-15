@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CaretRightIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
@@ -50,21 +50,49 @@ export const DetailHeader: React.FC<{
   </Sheet>
 )
 
-/** A titled sheet for one section of a detail page. */
+/**
+ * A titled sheet for one section of a detail page. The header toggles the body,
+ * which starts open unless `defaultOpen` is false. A closed body is unmounted,
+ * so its queries and polling stop.
+ */
 export const SectionSheet: React.FC<{
   title: React.ReactNode
   aside?: React.ReactNode
   className?: string
+  defaultOpen?: boolean
   children: React.ReactNode
-}> = ({ title, aside, className, children }) => (
-  <Sheet as="section" className={cn('overflow-hidden', className)}>
-    <div className="flex items-baseline justify-between gap-3 border-b border-border-subtle px-5 py-3">
-      <h2 className="flex items-center gap-2 font-display text-lg font-medium tracking-tight text-text">{title}</h2>
-      {aside && <span className="text-xs tabular-nums text-text-muted">{aside}</span>}
-    </div>
-    <div className="p-5">{children}</div>
-  </Sheet>
-)
+}> = ({ title, aside, className, defaultOpen = true, children }) => {
+  const [open, setOpen] = useState(defaultOpen)
+  const bodyId = useId()
+
+  return (
+    <Sheet as="section" className={cn('overflow-hidden', className)}>
+      <h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? bodyId : undefined}
+          onClick={() => setOpen((o) => !o)}
+          className={cn(
+            'flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition-colors hover:bg-background/40',
+            open && 'border-b border-border-subtle'
+          )}
+        >
+          <span className="flex items-center gap-2 font-display text-lg font-medium tracking-tight text-text">
+            <CaretRightIcon
+              size={14}
+              aria-hidden
+              className={cn('shrink-0 text-text-muted transition-transform duration-200', open && 'rotate-90')}
+            />
+            {title}
+          </span>
+          {aside && <span className="text-xs tabular-nums text-text-muted">{aside}</span>}
+        </button>
+      </h2>
+      {open && <div id={bodyId} className="p-5">{children}</div>}
+    </Sheet>
+  )
+}
 
 /** Compact table used for key/value style data inside a SectionSheet. */
 export const DataTable: React.FC<{

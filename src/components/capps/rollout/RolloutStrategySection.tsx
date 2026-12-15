@@ -37,7 +37,7 @@ export const RolloutStrategySection: React.FC<{ capp: CappResponse }> = ({ capp 
   }
 
   return (
-    <SectionSheet title="Rollout strategy">
+    <SectionSheet title="Rollout strategy" defaultOpen={false}>
       <div className="flex flex-col gap-3">
         <WarningBanner warnings={warnings} />
         <ol className="flex flex-wrap items-center gap-2">

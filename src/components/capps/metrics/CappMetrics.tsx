@@ -98,7 +98,7 @@ export const CappMetrics: React.FC<{ namespace: string; name: string }> = ({ nam
   const items = metrics.data?.items ?? []
 
   return (
-    <SectionSheet title="Metrics">
+    <SectionSheet title="Metrics" defaultOpen={false}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-text-secondary">Metrics for this Capp.</p>
         <div className="flex gap-1" role="group" aria-label="Time range">
