@@ -23,6 +23,12 @@
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
+  /* Tailwind v4 leaves buttons on the default cursor. Utilities such as cursor-not-allowed still win. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
   /* Scrollbars */
   ::-webkit-scrollbar       { width: 5px; height: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
