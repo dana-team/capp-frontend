@@ -11,6 +11,7 @@ import { useAuthStore } from '@/store/auth'
 import { useNamespaces } from '@/hooks/useNamespaces'
 import { useClusters } from '@/hooks/useClusters'
 import { useCfuncFeatures } from '@/hooks/useCfunc'
+import { useRobots } from '@/hooks/useRobots'
 import { BetaTag } from '@/components/cfunc/BetaTag'
 import { useNamespaceContext } from '@/context/NamespaceContext'
 import {
@@ -134,6 +135,9 @@ export const TopBar: React.FC = () => {
   const deletedNamespaces = namespaces?.missing ?? []
   const currentCluster = clusters?.find((c) => c.name === cluster)
   const selectedNsItem = namespaces?.items?.find((ns) => ns.name === selectedNamespace)
+  // The robot list succeeds only when the backend serves robots and the user
+  // has a role here, so it also decides whether non-operators see the gear.
+  const robotsAvailable = useRobots(selectedNsItem?.name).isSuccess
 
   const handleLogout = () => { logout(); navigate('/login') }
   const handleClusterChange = (name: string) => {
@@ -168,7 +172,7 @@ export const TopBar: React.FC = () => {
     </Select>
   )
 
-  const settingsButton = selectedNsItem?.canEdit && (
+  const settingsButton = (selectedNsItem?.canEdit || robotsAvailable) && (
     <button
       onClick={() => setSettingsDialogOpen(true)}
       aria-label="Namespace settings"
@@ -332,6 +336,7 @@ export const TopBar: React.FC = () => {
         open={settingsDialogOpen}
         onOpenChange={setSettingsDialogOpen}
         isAdmin={canCreate}
+        robotsAvailable={robotsAvailable}
       />
       <DeletedNamespacesDialog
         missing={deletedNamespaces}
