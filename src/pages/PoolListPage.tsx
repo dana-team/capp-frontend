@@ -5,7 +5,7 @@ import { StatBand } from '@/components/layout/StatBand'
 import { StatTile } from '@/components/layout/StatTile'
 import { ResourceListSheet, type ListColumn } from '@/components/cfunc/ResourceListSheet'
 import { ConfirmDeleteDialog } from '@/components/cfunc/ConfirmDeleteDialog'
-import { FlavorLabel, FlavorLogo, flavorBrand, flavorVars } from '@/components/cfunc/FlavorLogo'
+import { FlavorLabel, FlavorLogo, flavorBrand, flavorName, flavorVars } from '@/components/cfunc/FlavorLogo'
 import { useNamespaceContext } from '@/context/NamespaceContext'
 import { useDeletePool, usePools } from '@/hooks/useCfunc'
 import type { PoolResponse } from '@/types/cfunc'
@@ -98,7 +98,7 @@ export const PoolListPage: React.FC = () => {
             {stats.flavors.map(([flavor, n]) => (
               <li key={flavor} className="flex items-center gap-2 text-xs">
                 <FlavorLogo flavor={flavor === 'custom' ? '' : flavor} size="sm" />
-                <span className="w-20 shrink-0 truncate font-mono text-text-secondary" title={flavor}>{flavor}</span>
+                <span className="w-20 shrink-0 truncate font-mono text-text-secondary" title={flavorName(flavor)}>{flavorName(flavor)}</span>
                 <span className="h-[5px] flex-1 overflow-hidden rounded-full bg-border-subtle">
                   <span
                     className={cn(
@@ -125,7 +125,7 @@ export const PoolListPage: React.FC = () => {
         columns={COLUMNS}
         subline={(p) => p.image}
         health={poolHealth}
-        searchText={(p) => `${p.flavor} ${p.size}`}
+        searchText={(p) => `${p.flavor} ${flavorName(p.flavor)} ${p.size}`}
         emptyDescription="Create a Pool before you create a Function. A Function runs in a Pool of its namespace."
         onCreate={() => navigate('/pools/new')}
         onDelete={(p) => { setDeleteTarget(p); setDeleteError(null) }}

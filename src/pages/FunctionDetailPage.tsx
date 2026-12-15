@@ -15,7 +15,7 @@ import { ConditionsSection, TileValue } from '@/components/cfunc/ConditionsSecti
 import { ConfirmDeleteDialog } from '@/components/cfunc/ConfirmDeleteDialog'
 import { FunctionLogsPanel } from '@/components/cfunc/FunctionLogsPanel'
 import { FunctionTestPanel } from '@/components/cfunc/FunctionTestPanel'
-import { FlavorLogo } from '@/components/cfunc/FlavorLogo'
+import { FlavorLogo, flavorName } from '@/components/cfunc/FlavorLogo'
 import { SourceLogo, TriggerIcon, gitHost } from '@/components/cfunc/BrandMark'
 import { useDeleteFunction, useFunction, usePool, useUpdateFunction } from '@/hooks/useCfunc'
 import type { BuildStatus, FunctionResponse } from '@/types/cfunc'
@@ -209,7 +209,7 @@ export const FunctionDetailPage: React.FC = () => {
                     {fn.pool}
                   </Link>
                   <div className="mt-1 truncate text-xs text-text-muted">
-                    {[pool?.flavor, `timeout ${fn.timeoutSeconds}s`].filter(Boolean).join(' · ')}
+                    {[pool?.flavor && flavorName(pool.flavor), `timeout ${fn.timeoutSeconds}s`].filter(Boolean).join(' · ')}
                   </div>
                 </div>
               </div>
