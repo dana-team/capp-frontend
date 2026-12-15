@@ -708,7 +708,7 @@ export class MockStore {
   // ── Bound capps ────────────────────────────────────────────────────────────
 
   /** Capps that refer to a secret or configmap. A secret used only for logs never rolls one out. */
-  boundCapps(cluster: string, kind: BoundResourceKind, ns: string, name: string): BoundCappsResponse {
+  boundCapps(cluster: string, kind: BoundResourceKind, ns: string, name: string): Omit<BoundCappsResponse, 'boundFunctions'> {
     const refers = (capp: CappResponse) => {
       const refs = referencedObjects(capp);
       return (kind === 'secret' ? refs.secrets : refs.configMaps).includes(name);

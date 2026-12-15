@@ -4,7 +4,7 @@ import { ArrowsClockwiseIcon, CubeIcon } from '@phosphor-icons/react'
 import { Badge } from '@/components/ui/badge'
 import { BoundCappsResponse, BoundResourceKind } from '@/types/bound'
 
-const NO_ROLLOUT_HINT: Record<BoundResourceKind, string> = {
+export const NO_ROLLOUT_HINT: Record<BoundResourceKind, string> = {
   configmap: 'This Capp has rollout on bound resource change turned off.',
   secret:
     'This Capp has rollout on bound resource change turned off, or uses the Secret only for log shipping, which a rollout would not refresh.',

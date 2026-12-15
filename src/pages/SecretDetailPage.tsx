@@ -6,7 +6,7 @@ import { DetailCrumbs } from '@/components/layout/DetailParts'
 import { Sheet } from '@/components/layout/Sheet'
 import { useSecret, useDeleteSecret } from '@/hooks/useSecrets'
 import { SecretDetail } from '@/components/secrets/SecretDetail'
-import { BoundCappsSection } from '@/components/bound/BoundCappsSection'
+import { BoundResourcesSection } from '@/components/bound/BoundResourcesSection'
 import { DeleteBoundResourceDialog } from '@/components/bound/DeleteBoundResourceDialog'
 import { BackedUpNotFound } from '@/components/backup/Deleted'
 import { notFoundDrift } from '@/utils/backup'
@@ -62,7 +62,7 @@ export const SecretDetailPage: React.FC = () => {
           />
 
           <div className="mt-4">
-            <BoundCappsSection kind="secret" namespace={namespace} name={name} />
+            <BoundResourcesSection kind="secret" namespace={namespace} name={name} />
           </div>
 
           <DeleteBoundResourceDialog

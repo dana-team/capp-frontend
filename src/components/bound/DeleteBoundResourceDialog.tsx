@@ -8,7 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { useBoundCapps } from '@/hooks/useBoundCapps'
 import { BOUND_KIND_LABEL, BoundResourceKind } from '@/types/bound'
-import { BoundCappList } from './BoundCappList'
+import { BoundResourcesTable, boundCount } from './BoundResourcesTable'
 
 interface DeleteBoundResourceDialogProps {
   kind: BoundResourceKind
@@ -23,7 +23,7 @@ interface DeleteBoundResourceDialogProps {
 
 /**
  * Delete confirmation for a Secret or ConfigMap. The backend refuses to delete
- * one that Capps still use, so the dialog lists them and blocks the delete.
+ * one that Capps or functions still use, so the dialog lists them and blocks the delete.
  */
 export const DeleteBoundResourceDialog: React.FC<DeleteBoundResourceDialogProps> = ({
   kind, namespace, name, onClose, onConfirm, isDeleting, error,
@@ -31,7 +31,8 @@ export const DeleteBoundResourceDialog: React.FC<DeleteBoundResourceDialogProps>
   const open = name !== null
   const { data, isPending, error: boundError } = useBoundCapps(kind, namespace, name ?? '', open)
   const label = BOUND_KIND_LABEL[kind]
-  const inUse = (data?.boundCapps.length ?? 0) > 0
+  const users = boundCount(data)
+  const inUse = users > 0
 
   return (
     <AlertDialog open={open} onOpenChange={(o) => { if (!o && !isDeleting) onClose() }}>
@@ -40,9 +41,9 @@ export const DeleteBoundResourceDialog: React.FC<DeleteBoundResourceDialogProps>
           <AlertDialogTitle>{inUse ? `${label} in use` : `Delete ${label}`}</AlertDialogTitle>
           <AlertDialogDescription>
             {isPending
-              ? `Checking which Capps use “${name}”…`
+              ? `Checking what uses “${name}”…`
               : inUse
-                ? `“${name}” is used by ${data!.boundCapps.length === 1 ? 'this Capp' : `these ${data!.boundCapps.length} Capps`}. Remove it from them before deleting it.`
+                ? `“${name}” is used by ${users === 1 ? 'this resource' : `these ${users} resources`}. Remove it from them before deleting it.`
                 : `Are you sure you want to delete “${name}”? This action cannot be undone.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -55,13 +56,13 @@ export const DeleteBoundResourceDialog: React.FC<DeleteBoundResourceDialogProps>
 
         {data && inUse && (
           <div className="max-h-72 overflow-y-auto">
-            <BoundCappList kind={kind} namespace={namespace} bound={data} hideRollout newTab />
+            <BoundResourcesTable kind={kind} namespace={namespace} bound={data} hideRollout newTab />
           </div>
         )}
 
         {boundError && (
           <p className="text-xs text-text-muted">
-            Could not check which Capps use this {label}: {(boundError as Error).message}
+            Could not check what uses this {label}: {(boundError as Error).message}
           </p>
         )}
 
