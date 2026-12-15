@@ -128,6 +128,8 @@ export interface ScaleSpec {
   metric?: ScaleMetric | '';
   minReplicas?: number;
   maxReplicas?: number;
+  /** Replicas started when scaling up from zero. Applies only while minReplicas is unset (0 counts as set). */
+  activationScale?: number;
   scaleDelaySeconds?: number;
 }
 

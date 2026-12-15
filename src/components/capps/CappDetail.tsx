@@ -141,6 +141,7 @@ export const CappDetail: React.FC<CappDetailProps> = ({
               <>
                 {scale?.metric ? scale.metric : 'concurrency (default)'}
                 {scale?.scaleDelaySeconds !== undefined && scale.scaleDelaySeconds > 0 && ` · ${scale.scaleDelaySeconds}s delay`}
+                {scale?.activationScale !== undefined && scale.minReplicas === undefined && ` · starts ${scale.activationScale} from zero`}
               </>
             }
           />

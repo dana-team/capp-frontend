@@ -82,6 +82,22 @@ export const ScaleSection: React.FC<ScaleSectionProps> = ({ control }) => (
           />
         )}
       />
+      <Controller
+        name="activationScale"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Input
+            label="Activation Scale"
+            type="number"
+            min={1}
+            placeholder="Cluster default"
+            hint="Replicas to start when scaling up from zero. Works only when Min Replicas is empty, not 0"
+            error={fieldState.error?.message}
+            value={field.value ?? ''}
+            onChange={(e) => { const n = Number(e.target.value); field.onChange(e.target.value === '' || isNaN(n) ? undefined : n); }}
+          />
+        )}
+      />
     </div>
   </SectionAccordion>
 );

@@ -76,6 +76,7 @@ export interface CappFormValues {
   scaleMetric: ScaleMetric | "";
   minReplicas?: number;
   maxReplicas?: number;
+  activationScale?: number;
   scaleDelaySeconds?: number;
   state: CappState;
   sizingMode: SizingMode;
@@ -131,6 +132,8 @@ const schema = z.object({
   scaleMetric: z.enum(['concurrency', 'cpu', 'memory', 'rps', '']).optional(),
   minReplicas: z.number().int().min(0).optional(),
   maxReplicas: z.number().int().min(1).optional(),
+  // The upper limit is cluster config, so it is left to the operator webhook, whose message is shown on save.
+  activationScale: z.number().int('Must be a whole number').min(1, 'Must be at least 1').optional(),
   scaleDelaySeconds: z.number().int().min(0).optional(),
   state: z.enum(["enabled", "disabled"]).default("enabled"),
   sizingMode: z.enum(['preset', 'custom']).default('preset'),
@@ -280,6 +283,7 @@ const defaultValues: CappFormValues = {
   scaleMetric: "",
   minReplicas: undefined,
   maxReplicas: undefined,
+  activationScale: undefined,
   scaleDelaySeconds: undefined,
   state: "enabled",
   sizingMode: 'preset',
@@ -333,7 +337,7 @@ export type Tab = "form" | "yaml";
 const SECTION_FIELDS: Record<string, string[]> = {
   name: ["name", "state", "reloadOnBoundResourceChange"],
   configuration: ["image", "imageMode", "imageRepository", "imageCredentialsSecretRef", "imageTag", "imageSemver", "imageSemverPrefix", "imagePullSecrets", "containerName", "containerPort", "sizingMode", "size", "cpuRequest", "cpuLimit", "memoryRequest", "memoryLimit", "envVars"],
-  scale: ["scaleMetric", "minReplicas", "maxReplicas", "scaleDelaySeconds"],
+  scale: ["scaleMetric", "minReplicas", "maxReplicas", "activationScale", "scaleDelaySeconds"],
   route: ["hostname", "tlsEnabled", "routeTimeoutSeconds"],
   rollout: ["rolloutStages", "rolloutAutoRollback", "rolloutProgressDeadline"],
   log: ["logType", "logHost", "logTarget", "logUser", "logPasswordSecret", "logPasswordKey"],
@@ -527,6 +531,7 @@ export const CappForm: React.FC<CappFormProps> = ({
             scaleMetric: (scaleSpec?.metric as ScaleMetric) ?? "",
             minReplicas: scaleSpec?.minReplicas as number | undefined,
             maxReplicas: scaleSpec?.maxReplicas as number | undefined,
+            activationScale: scaleSpec?.activationScale as number | undefined,
             scaleDelaySeconds: scaleSpec?.scaleDelaySeconds as number | undefined,
             state: (spec.state as CappState) ?? "enabled",
             image: (container.image as string) ?? "",
