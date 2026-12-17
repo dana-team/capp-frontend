@@ -28,6 +28,7 @@ import { StatBand } from '@/components/layout/StatBand'
 import { StatTile, toneDot } from '@/components/layout/StatTile'
 import { DetailHeader, SectionSheet, DataTable, rowCls } from '@/components/layout/DetailParts'
 import { cappHealth, HEALTH_LABEL, HEALTH_TEXT, HEALTH_TONE } from '@/utils/cappHealth'
+import { scalesToZero } from '@/utils/cappBuilder'
 
 interface CappDetailProps {
   capp: CappResponse
@@ -141,6 +142,7 @@ export const CappDetail: React.FC<CappDetailProps> = ({
               <>
                 {scale?.metric ? scale.metric : 'concurrency (default)'}
                 {scale?.scaleDelaySeconds !== undefined && scale.scaleDelaySeconds > 0 && ` · ${scale.scaleDelaySeconds}s delay`}
+                {scale?.activationScale !== undefined && scalesToZero(scale.minReplicas) && ` · starts ${scale.activationScale} from zero`}
               </>
             }
           />
