@@ -30,6 +30,11 @@ export function rolloutFormValues(
 // Used by CreateCappPage and EditCappPage to build the CappRequest sent to
 // the capp-backend REST API.
 
+/** activationScale only applies to a Capp that can scale to zero. */
+export function scalesToZero(minReplicas?: number): boolean {
+  return !minReplicas;
+}
+
 export function buildCappRequest(namespace: string, values: CappFormValues): CappRequest {
   const req: CappRequest = {
     name: values.name,
@@ -45,7 +50,7 @@ export function buildCappRequest(namespace: string, values: CappFormValues): Cap
       ...(values.scaleMetric ? { metric: values.scaleMetric as ScaleMetric } : {}),
       ...(values.minReplicas !== undefined ? { minReplicas: values.minReplicas } : {}),
       ...(values.maxReplicas !== undefined ? { maxReplicas: values.maxReplicas } : {}),
-      ...(values.activationScale !== undefined ? { activationScale: values.activationScale } : {}),
+      ...(values.activationScale !== undefined && scalesToZero(values.minReplicas) ? { activationScale: values.activationScale } : {}),
       ...(values.scaleDelaySeconds !== undefined ? { scaleDelaySeconds: values.scaleDelaySeconds } : {}),
     };
   }
@@ -291,7 +296,7 @@ export function buildCappResource(namespace: string, values: CappFormValues): Le
       ...(values.scaleMetric ? { metric: values.scaleMetric as ScaleMetric } : {}),
       ...(values.minReplicas !== undefined ? { minReplicas: values.minReplicas } : {}),
       ...(values.maxReplicas !== undefined ? { maxReplicas: values.maxReplicas } : {}),
-      ...(values.activationScale !== undefined ? { activationScale: values.activationScale } : {}),
+      ...(values.activationScale !== undefined && scalesToZero(values.minReplicas) ? { activationScale: values.activationScale } : {}),
       ...(values.scaleDelaySeconds !== undefined ? { scaleDelaySeconds: values.scaleDelaySeconds } : {}),
     };
   }
