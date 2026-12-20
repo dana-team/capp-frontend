@@ -20,7 +20,7 @@ import { RouteSection } from "./sections/RouteSection";
 import { RolloutSection } from "./sections/RolloutSection";
 import { LogSection } from "./sections/LogSection";
 import { VolumesSection } from "./sections/VolumesSection";
-import { buildCappResource, cappToYaml, rolloutFormValues } from "@/utils/cappBuilder";
+import { buildCappResource, cappToYaml, rolloutFormValues, scalesToZero } from "@/utils/cappBuilder";
 import { ScaleMetric, CappState, CappSize, RolloutStrategy, ROLLOUT_ON_BOUND_CHANGE_ANNOTATION, RESERVED_CONTAINER_PORTS } from "@/types/capp";
 import { DURATION_RE } from "@/utils/rollout";
 import { CappYamlEditor } from "./CappYamlEditor";
@@ -76,6 +76,7 @@ export interface CappFormValues {
   scaleMetric: ScaleMetric | "";
   minReplicas?: number;
   maxReplicas?: number;
+  activationScale?: number;
   scaleDelaySeconds?: number;
   state: CappState;
   sizingMode: SizingMode;
@@ -131,6 +132,9 @@ const schema = z.object({
   scaleMetric: z.enum(['concurrency', 'cpu', 'memory', 'rps', '']).optional(),
   minReplicas: z.number().int().min(0).optional(),
   maxReplicas: z.number().int().min(1).optional(),
+  // Checked below, only while the field is shown. The upper limit is cluster config, so it is left to
+  // the operator webhook, whose message is shown on save.
+  activationScale: z.number().optional(),
   scaleDelaySeconds: z.number().int().min(0).optional(),
   state: z.enum(["enabled", "disabled"]).default("enabled"),
   sizingMode: z.enum(['preset', 'custom']).default('preset'),
@@ -228,6 +232,14 @@ const schema = z.object({
     mountPath: z.string().min(1, "Mount path is required"),
   })).default([]),
 }).superRefine((values, ctx) => {
+  const { activationScale } = values;
+  if (scalesToZero(values.minReplicas) && activationScale !== undefined) {
+    if (!Number.isInteger(activationScale)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Must be a whole number', path: ['activationScale'] });
+    } else if (activationScale < 1) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Must be at least 1', path: ['activationScale'] });
+    }
+  }
   if (values.imageMode === 'tracked') {
     if (!values.imageRepository.trim()) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Image repository is required', path: ['imageRepository'] });
@@ -280,6 +292,7 @@ const defaultValues: CappFormValues = {
   scaleMetric: "",
   minReplicas: undefined,
   maxReplicas: undefined,
+  activationScale: undefined,
   scaleDelaySeconds: undefined,
   state: "enabled",
   sizingMode: 'preset',
@@ -333,7 +346,7 @@ export type Tab = "form" | "yaml";
 const SECTION_FIELDS: Record<string, string[]> = {
   name: ["name", "state", "reloadOnBoundResourceChange"],
   configuration: ["image", "imageMode", "imageRepository", "imageCredentialsSecretRef", "imageTag", "imageSemver", "imageSemverPrefix", "imagePullSecrets", "containerName", "containerPort", "sizingMode", "size", "cpuRequest", "cpuLimit", "memoryRequest", "memoryLimit", "envVars"],
-  scale: ["scaleMetric", "minReplicas", "maxReplicas", "scaleDelaySeconds"],
+  scale: ["scaleMetric", "minReplicas", "maxReplicas", "activationScale", "scaleDelaySeconds"],
   route: ["hostname", "tlsEnabled", "routeTimeoutSeconds"],
   rollout: ["rolloutStages", "rolloutAutoRollback", "rolloutProgressDeadline"],
   log: ["logType", "logHost", "logTarget", "logUser", "logPasswordSecret", "logPasswordKey"],
@@ -527,6 +540,7 @@ export const CappForm: React.FC<CappFormProps> = ({
             scaleMetric: (scaleSpec?.metric as ScaleMetric) ?? "",
             minReplicas: scaleSpec?.minReplicas as number | undefined,
             maxReplicas: scaleSpec?.maxReplicas as number | undefined,
+            activationScale: scaleSpec?.activationScale as number | undefined,
             scaleDelaySeconds: scaleSpec?.scaleDelaySeconds as number | undefined,
             state: (spec.state as CappState) ?? "enabled",
             image: (container.image as string) ?? "",

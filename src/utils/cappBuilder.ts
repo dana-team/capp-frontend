@@ -30,6 +30,11 @@ export function rolloutFormValues(
 // Used by CreateCappPage and EditCappPage to build the CappRequest sent to
 // the capp-backend REST API.
 
+/** activationScale only applies to a Capp that can scale to zero. */
+export function scalesToZero(minReplicas?: number): boolean {
+  return !minReplicas;
+}
+
 export function buildCappRequest(namespace: string, values: CappFormValues): CappRequest {
   const req: CappRequest = {
     name: values.name,
@@ -39,12 +44,13 @@ export function buildCappRequest(namespace: string, values: CappFormValues): Cap
       : { image: values.image }),
   };
 
-  const hasScaleSpec = values.scaleMetric || values.minReplicas !== undefined || values.maxReplicas !== undefined || values.scaleDelaySeconds !== undefined;
+  const hasScaleSpec = values.scaleMetric || values.minReplicas !== undefined || values.maxReplicas !== undefined || values.activationScale !== undefined || values.scaleDelaySeconds !== undefined;
   if (hasScaleSpec) {
     req.scaleSpec = {
       ...(values.scaleMetric ? { metric: values.scaleMetric as ScaleMetric } : {}),
       ...(values.minReplicas !== undefined ? { minReplicas: values.minReplicas } : {}),
       ...(values.maxReplicas !== undefined ? { maxReplicas: values.maxReplicas } : {}),
+      ...(values.activationScale !== undefined && scalesToZero(values.minReplicas) ? { activationScale: values.activationScale } : {}),
       ...(values.scaleDelaySeconds !== undefined ? { scaleDelaySeconds: values.scaleDelaySeconds } : {}),
     };
   }
@@ -169,6 +175,7 @@ export function cappToFormValues(capp: CappResponse): CappFormValues {
     scaleMetric: (capp.scaleSpec?.metric as ScaleMetric) ?? '',
     minReplicas: capp.scaleSpec?.minReplicas,
     maxReplicas: capp.scaleSpec?.maxReplicas,
+    activationScale: capp.scaleSpec?.activationScale,
     scaleDelaySeconds: capp.scaleSpec?.scaleDelaySeconds,
     state: capp.state ?? 'enabled',
     image: capp.image ?? '',
@@ -283,12 +290,13 @@ export function buildCappResource(namespace: string, values: CappFormValues): Le
     },
   };
 
-  const hasScaleSpec = values.scaleMetric || values.minReplicas !== undefined || values.maxReplicas !== undefined || values.scaleDelaySeconds !== undefined;
+  const hasScaleSpec = values.scaleMetric || values.minReplicas !== undefined || values.maxReplicas !== undefined || values.activationScale !== undefined || values.scaleDelaySeconds !== undefined;
   if (hasScaleSpec) {
     spec.scaleSpec = {
       ...(values.scaleMetric ? { metric: values.scaleMetric as ScaleMetric } : {}),
       ...(values.minReplicas !== undefined ? { minReplicas: values.minReplicas } : {}),
       ...(values.maxReplicas !== undefined ? { maxReplicas: values.maxReplicas } : {}),
+      ...(values.activationScale !== undefined && scalesToZero(values.minReplicas) ? { activationScale: values.activationScale } : {}),
       ...(values.scaleDelaySeconds !== undefined ? { scaleDelaySeconds: values.scaleDelaySeconds } : {}),
     };
   }
@@ -372,6 +380,7 @@ export function yamlToCappFormValues(yamlStr: string): CappFormValues {
     scaleMetric: (capp.spec.scaleSpec?.metric as ScaleMetric) ?? '',
     minReplicas: capp.spec.scaleSpec?.minReplicas,
     maxReplicas: capp.spec.scaleSpec?.maxReplicas,
+    activationScale: capp.spec.scaleSpec?.activationScale,
     scaleDelaySeconds: capp.spec.scaleSpec?.scaleDelaySeconds,
     state: capp.spec.state ?? 'enabled',
     image: container.image,
