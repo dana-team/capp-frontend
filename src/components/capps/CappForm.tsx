@@ -143,7 +143,7 @@ const schema = z.object({
   cpuLimit: z.string().optional().default(''),
   memoryRequest: z.string().optional().default(''),
   memoryLimit: z.string().optional().default(''),
-  image: z.string(),
+  image: z.string().optional(),
   imageMode: z.enum(['static', 'tracked']),
   imageRepository: z.string(),
   imageCredentialsSecretRef: z.string(),
@@ -244,7 +244,10 @@ const schema = z.object({
     if (!values.imageRepository.trim()) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Image repository is required', path: ['imageRepository'] });
     }
-  } else if (!values.image.trim()) {
+    if (!values.containerName?.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Container name is required for tracked image updates', path: ['containerName'] });
+    }
+  } else if (!values.image?.trim()) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Container image is required', path: ['image'] });
   }
   if (values.sizingMode === 'custom') {
@@ -731,7 +734,7 @@ export const CappForm: React.FC<CappFormProps> = ({
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
-      {activeTab === "yaml" && validationMessages.length > 0 && (
+      {validationMessages.length > 0 && (
         <Alert variant="destructive" className="max-w-xl bg-card shadow-[0_18px_50px_-18px_hsl(var(--text)/0.35)]">
           <WarningCircleIcon className="h-4 w-4" />
           <AlertDescription>
