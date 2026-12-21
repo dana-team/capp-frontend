@@ -1,6 +1,6 @@
 // Client labels, as capp-backend has them: requests may set labels under the
 // client prefixes only, an update without labels keeps the object's, and the
-// namespaced lists take ?labelSelector=.
+// namespaced lists take ?filter=labels.<key>=<value>.
 import { ApiError } from './desired';
 
 export const CLIENT_LABEL_PREFIXES = ['studio.rcs.dana.io/'];
@@ -28,23 +28,28 @@ export function applyLabels(current: Labels | undefined, want: Labels | undefine
   return Object.keys(out).length ? out : undefined;
 }
 
+const LABELS_FIELD = 'labels.';
+
 /**
- * The ?labelSelector= of a list as a predicate, or undefined without one.
- * Supports what the console sends: `k=v`, `k==v`, `k!=v`, `k` and `!k`, joined by commas.
+ * The ?filter= of a list as a predicate, or undefined without one, as
+ * capp-backend reads it: each value is `<field>=<value>`, an exact match, the
+ * parameter repeats, and an object must meet them all. These lists filter on
+ * labels only (`labels.<key>=<value>`); any other field is refused with 400.
  */
-export function selectorOf(query: URLSearchParams): ((labels?: Labels) => boolean) | undefined {
-  const raw = query.get('labelSelector');
-  if (raw === null || raw.trim() === '') return undefined;
-  const tests = raw.split(',').map((part) => {
-    const p = part.trim();
-    const m = /^([^!=\s]+)\s*(==|=|!=)\s*([^=\s]*)$/.exec(p);
-    if (m) {
-      const [, k, op, v] = m;
-      return op === '!=' ? (l: Labels) => l[k!] !== v : (l: Labels) => l[k!] === v;
-    }
-    if (/^![^!=\s]+$/.test(p)) return (l: Labels) => !(p.slice(1) in l);
-    if (/^[^!=\s]+$/.test(p)) return (l: Labels) => p in l;
-    throw new ApiError(400, 'BAD_REQUEST', `invalid labelSelector "${raw}"`);
-  });
-  return (labels) => tests.every((t) => t(labels ?? {}));
+export function filterOf(query: URLSearchParams): ((labels?: Labels) => boolean) | undefined {
+  const raws = query.getAll('filter');
+  if (raws.length === 0) return undefined;
+  const want: Labels = {};
+  for (const raw of raws) {
+    const eq = raw.indexOf('=');
+    const field = eq < 0 ? '' : raw.slice(0, eq);
+    const value = raw.slice(eq + 1);
+    const bad = (why: string) => new ApiError(400, 'BAD_REQUEST', `invalid filter "${raw}": ${why}`);
+    if (!field) throw bad('want "<field>=<value>"');
+    if (!field.startsWith(LABELS_FIELD) || field === LABELS_FIELD) throw bad(`this list cannot filter on "${field}"; it filters on labels.<key>`);
+    const key = field.slice(LABELS_FIELD.length);
+    if (key in want && want[key] !== value) throw bad(`"${key}" is filtered on twice`);
+    want[key] = value;
+  }
+  return (labels) => Object.entries(want).every(([k, v]) => labels?.[k] === v);
 }

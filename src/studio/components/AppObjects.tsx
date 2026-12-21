@@ -1,7 +1,7 @@
 // The objects a Studio app runs in its namespace: its Capp, functions and
 // runtime Secret. Each links to its console page. The lists ask capp-backend
-// for the app's label (?labelSelector=), and the answer is filtered here too:
-// a backend without label filtering returns the whole namespace, and objects
+// for the app's label (?filter=labels.<key>=<app>), and the answer is filtered
+// here too: a backend without list filters returns the whole namespace, and objects
 // studio published before it labelled them carry no label, so an object also
 // counts when it has a name studio gives that app's objects.
 import { useQueries } from "@tanstack/react-query";
@@ -15,7 +15,7 @@ import { listConfigMapsInNamespace } from "@/api/configmaps";
 import { listSecretsInNamespace } from "@/api/secrets";
 import { useCfuncFeatures } from "@/hooks/useCfunc";
 import { getBackendUrl } from "@/lib/config";
-import { studioAppOf, studioAppSelector } from "@/lib/studioApp";
+import { studioAppFilter, studioAppOf } from "@/lib/studioApp";
 import { relativeTime } from "@/utils/time";
 
 interface Kind {
@@ -23,7 +23,7 @@ interface Kind {
   plural: string;
   route: string;
   Icon: Icon;
-  list: (cluster: string, namespace: string, selector: string) => Promise<{ items: Listed[] }>;
+  list: (cluster: string, namespace: string, filter: string) => Promise<{ items: Listed[] }>;
   /** The names studio gives this kind of object for an app. */
   studioNames: (app: string, functions: string[]) => string[];
 }
@@ -71,11 +71,11 @@ export function AppObjects({
 }) {
   const { functions: functionsOn } = useCfuncFeatures();
   const kinds = KINDS.filter((k) => k.kind !== "Function" || functionsOn);
-  const selector = studioAppSelector(app);
+  const filter = studioAppFilter(app);
   const results = useQueries({
     queries: kinds.map((k) => ({
       queryKey: ["studio-app-objects", getBackendUrl(), cluster, namespace, app, k.kind, version ?? ""],
-      queryFn: () => k.list(cluster, namespace, selector),
+      queryFn: () => k.list(cluster, namespace, filter),
       enabled: Boolean(cluster),
     })),
   });

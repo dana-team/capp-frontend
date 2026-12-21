@@ -3,7 +3,7 @@
  * Env: MOCK_CFUNC=off leaves every cfunc route out, MOCK_CFUNC=pools leaves the
  * function routes out, like a backend with the feature turned off.
  */
-import { applyLabels, checkLabels, selectorOf } from './labels';
+import { applyLabels, checkLabels, filterOf } from './labels';
 import type { ServerResponse } from 'node:http';
 import type {
   BuildStatus,
@@ -294,9 +294,9 @@ export function registerCfuncRoutes({ route, send, error, hasNamespace }: CfuncD
     send(res, 200, listOf(inScope(functions, params.cluster).map(present))));
   route('GET', FUNCTIONS, (ctx) => {
     if (noNamespace(ctx)) return;
-    let select: ReturnType<typeof selectorOf>;
+    let select: ReturnType<typeof filterOf>;
     try {
-      select = selectorOf(ctx.query);
+      select = filterOf(ctx.query);
     } catch (e) {
       return bad(ctx.res, (e as Error).message);
     }

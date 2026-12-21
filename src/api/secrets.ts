@@ -1,5 +1,5 @@
 import { backendClient, clusterBase } from './client';
-import { selectorQuery } from '@/lib/studioApp';
+import { filterQuery } from '@/lib/studioApp';
 import { SecretListResponse, SecretRequest, SecretResponse, SecretUpdateRequest } from '@/types/secret';
 
 /** List all Secrets across all namespaces in the selected cluster. */
@@ -7,9 +7,9 @@ export function listSecrets(cluster: string): Promise<SecretListResponse> {
   return backendClient<SecretListResponse>(`${clusterBase(cluster)}/secrets`);
 }
 
-export function listSecretsInNamespace(cluster: string, namespace: string, labelSelector?: string): Promise<SecretListResponse> {
+export function listSecretsInNamespace(cluster: string, namespace: string, filter?: string): Promise<SecretListResponse> {
   return backendClient<SecretListResponse>(
-    `${clusterBase(cluster)}/namespaces/${encodeURIComponent(namespace)}/secrets${selectorQuery(labelSelector)}`
+    `${clusterBase(cluster)}/namespaces/${encodeURIComponent(namespace)}/secrets${filterQuery(filter)}`
   );
 }
 

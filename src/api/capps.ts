@@ -1,5 +1,5 @@
 import { backendClient, clusterBase } from './client';
-import { selectorQuery } from '@/lib/studioApp';
+import { filterQuery } from '@/lib/studioApp';
 import { CappRequest, CappResponse, CappListResponse, CappRevisionListResponse, CappSizesResponse, DeleteCappResponse, MigrateRequest, MigrateResponse, RolloutActionRequest } from '@/types/capp';
 
 /** Fetch the configured t-shirt size definitions (no auth required). */
@@ -13,9 +13,9 @@ export function listCapps(cluster: string): Promise<CappListResponse> {
 }
 
 /** List Capps in a specific namespace. */
-export function listCappsInNamespace(cluster: string, namespace: string, labelSelector?: string): Promise<CappListResponse> {
+export function listCappsInNamespace(cluster: string, namespace: string, filter?: string): Promise<CappListResponse> {
   return backendClient<CappListResponse>(
-    `${clusterBase(cluster)}/namespaces/${encodeURIComponent(namespace)}/capps${selectorQuery(labelSelector)}`
+    `${clusterBase(cluster)}/namespaces/${encodeURIComponent(namespace)}/capps${filterQuery(filter)}`
   );
 }
 

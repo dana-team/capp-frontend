@@ -27,7 +27,7 @@ import { strategyError } from './rollouts';
 import { seedStore } from './seed';
 import * as auth from './auth';
 import { boundFunctions, deployStudioFunction, registerCfuncRoutes, seedCfunc } from './cfunc';
-import { selectorOf } from './labels';
+import { filterOf } from './labels';
 import { registerRobotRoutes, seedRobots } from './robots';
 import { startStudioMock } from './studio';
 
@@ -257,10 +257,10 @@ function driftListOf<K extends Exclude<Kind, 'Namespace'>>(kind: K, cluster: str
   return driftList(kind, cluster, items, missing);
 }
 
-/** A namespaced list, narrowed by ?labelSelector=. With a selector, like the backend, `missing` is left out. */
+/** A namespaced list, narrowed by ?filter=. With a filter, like the backend, `missing` is left out. */
 function selectedListOf<K extends 'Capp' | 'ConfigMap' | 'Secret'>(res: ServerResponse, query: URLSearchParams, kind: K, cluster: string, items: Tracked[K][], ns: string) {
   guarded(res, () => {
-    const select = selectorOf(query);
+    const select = filterOf(query);
     if (!select) return send(res, 200, driftListOf(kind, cluster, items, ns));
     send(res, 200, driftList(kind, cluster, items.filter((o) => select(o.labels)), []));
   });

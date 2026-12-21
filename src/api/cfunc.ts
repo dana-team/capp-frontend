@@ -1,5 +1,5 @@
 import { backendClient, clusterBase } from './client';
-import { selectorQuery } from '@/lib/studioApp';
+import { filterQuery } from '@/lib/studioApp';
 import type {
   FunctionListResponse,
   FunctionLogsResponse,
@@ -56,10 +56,10 @@ export function deletePool(namespace: string, name: string): Promise<void> {
 const functionsPath = (cluster: string | undefined, namespace: string) =>
   `${clusterBase(cluster)}/namespaces/${seg(namespace)}/cfunc/functions`;
 
-/** The selector applies only with a namespace, as the backend takes it only there. */
-export function listFunctions(cluster: string, namespace?: string, labelSelector?: string): Promise<FunctionListResponse> {
+/** The filter applies only with a namespace, as the backend takes it only there. */
+export function listFunctions(cluster: string, namespace?: string, filter?: string): Promise<FunctionListResponse> {
   return backendClient<FunctionListResponse>(
-    namespace ? functionsPath(cluster, namespace) + selectorQuery(labelSelector) : `${clusterBase(cluster)}/cfunc/functions`,
+    namespace ? functionsPath(cluster, namespace) + filterQuery(filter) : `${clusterBase(cluster)}/cfunc/functions`,
   );
 }
 
