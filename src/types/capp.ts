@@ -201,6 +201,13 @@ export interface CappStatusResponse {
   stateStatus: StateStatusResponse;
   /** Absent when the operator reports no rollout. */
   rollout?: RolloutStatusResponse;
+  imageUpdate?: {
+    selectedTag?: string;
+    resolvedDigest?: string;
+    lastObservedTime?: string;
+    observedSecretResourceVersion?: string;
+    conditions?: ConditionResponse[];
+  };
 }
 
 /** Capp metadata and spec, without status. Shared by CappResponse and CappRevisionResponse. */

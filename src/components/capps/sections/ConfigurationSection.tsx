@@ -404,9 +404,11 @@ export const ConfigurationSection: React.FC<ConfigurationSectionProps> = ({
             render={({ field }) => (
               <Input
                 label="Container Name"
+                required={watch('imageMode') === 'tracked'}
                 className="font-mono"
                 placeholder="my-container"
-                hint="Optional. Defaults to the Capp name."
+                hint={watch('imageMode') === 'tracked' ? undefined : "Optional. Defaults to the Capp name."}
+                error={errors.containerName?.message}
                 {...field}
               />
             )}

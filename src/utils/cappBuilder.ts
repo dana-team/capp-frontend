@@ -185,7 +185,7 @@ export function cappToFormValues(capp: CappResponse): CappFormValues {
     imageTag: capp.imageUpdate?.tag ?? '',
     imageSemver: capp.imageUpdate?.semver?.range ?? '',
     imageSemverPrefix: capp.imageUpdate?.semver?.prefix ?? '',
-    containerName: capp.containerName ?? '',
+    containerName: capp.containerName ?? capp.name,
     containerPort: capp.containerPort,
     imagePullSecrets: capp.imagePullSecrets ?? [],
     reloadOnBoundResourceChange: capp.reloadOnBoundResourceChange ?? false,

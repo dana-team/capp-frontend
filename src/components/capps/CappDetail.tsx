@@ -54,6 +54,11 @@ export const CappDetail: React.FC<CappDetailProps> = ({
   const health = cappHealth(capp)
   const ready = capp.status?.conditions?.find((c) => c.type === 'Ready')
   const notReady = ready && ready.status !== 'True' ? (ready.message || ready.reason) : undefined
+  const observedImage = capp.imageUpdate
+    ? capp.status?.imageUpdate?.selectedTag
+      ? `${capp.imageUpdate.repository}:${capp.status.imageUpdate.selectedTag}`
+      : undefined
+    : capp.image
   const scale = capp.scaleSpec
   const hasReplicas = scale?.minReplicas !== undefined || scale?.maxReplicas !== undefined
   const replicas = hasReplicas ? `${scale.minReplicas ?? '–'}–${scale.maxReplicas ?? '–'}` : '—'
@@ -200,9 +205,16 @@ export const CappDetail: React.FC<CappDetailProps> = ({
             <p className="mb-1 text-xs text-text-muted">Image</p>
             <div className="flex items-center gap-1">
               <CubeIcon size={14} weight="duotone" className="shrink-0 text-text-muted" />
-              <span className="min-w-0 break-all font-mono text-sm text-text">{capp.image}</span>
-              <CopyButton text={capp.image ?? ''} />
+              <span className="min-w-0 break-all font-mono text-sm text-text">
+                {observedImage ?? 'Waiting for image observation'}
+              </span>
+              {observedImage && <CopyButton text={observedImage} />}
             </div>
+            {capp.status?.imageUpdate?.resolvedDigest && (
+              <p className="mt-1 break-all pl-5 font-mono text-xs text-text-muted">
+                {capp.status.imageUpdate.resolvedDigest}
+              </p>
+            )}
           </div>
 
           <div>
