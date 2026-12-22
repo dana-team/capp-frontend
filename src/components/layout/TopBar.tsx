@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { m } from 'motion/react'
 import {
-  SignOutIcon, ShippingContainerIcon,
+  SignOutIcon, ShippingContainerIcon, HammerIcon,
   BookOpenTextIcon, KeyIcon,
   GearSixIcon, DotsThreeIcon, LightningIcon, MagicWandIcon,
 } from '@phosphor-icons/react'
@@ -12,6 +12,7 @@ import { useAuthStore } from '@/store/auth'
 import { useNamespaces } from '@/hooks/useNamespaces'
 import { useClusters } from '@/hooks/useClusters'
 import { useCfuncFeatures } from '@/hooks/useCfunc'
+import { imageBuildFeatureAvailable, useImageBuilds } from '@/hooks/useImageBuilds'
 import { useRobots } from '@/hooks/useRobots'
 import { BetaTag } from '@/components/cfunc/BetaTag'
 import { useNamespaceContext } from '@/context/NamespaceContext'
@@ -27,9 +28,10 @@ import { DeletedNamespacesDialog } from '@/components/namespace/DeletedNamespace
 /** The one Functions tab also holds the Pools pages. It shows only when the backend serves cfunc. */
 const CFUNC_PATHS = ['/functions', '/pools']
 
-const navItems: { to: string; label: string; Icon: typeof KeyIcon; cfunc?: boolean; studio?: boolean }[] = [
+const navItems: { to: string; label: string; Icon: typeof KeyIcon; cfunc?: boolean; beta?: boolean; studio?: boolean }[] = [
   { to: '/capps',      label: 'Capps',      Icon: ShippingContainerIcon },
   { to: '/functions',  label: 'Functions',  Icon: LightningIcon, cfunc: true },
+  { to: '/imagebuilds', label: 'ImageBuilds', Icon: HammerIcon, beta: true },
   { to: '/secrets',    label: 'Secrets',    Icon: KeyIcon },
   { to: '/configmaps', label: 'ConfigMaps', Icon: BookOpenTextIcon },
   // RCS Studio, the app builder: only when the console has a studio URL.
@@ -122,9 +124,11 @@ export const TopBar: React.FC = () => {
   const { data: namespaces } = useNamespaces()
   const { data: clusters } = useClusters()
   const features = useCfuncFeatures()
+  const imageBuildQuery = useImageBuilds(selectedNamespace ?? namespaces?.items?.[0]?.name)
+  const imageBuildAvailable = imageBuildFeatureAvailable(imageBuildQuery.data, imageBuildQuery.error)
   const { pathname } = useLocation()
   const onCfuncPage = CFUNC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
-  const visibleNavItems = navItems.filter((item) => (!item.cfunc || features.pools) && (!item.studio || getStudioUrl() !== ''))
+  const visibleNavItems = navItems.filter((item) => (!item.cfunc || features.pools) && (item.to !== '/imagebuilds' || imageBuildAvailable === true) && (!item.studio || getStudioUrl() !== ''))
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false)
@@ -141,6 +145,14 @@ export const TopBar: React.FC = () => {
   // The robot list succeeds only when the backend serves robots and the user
   // has a role here, so it also decides whether non-operators see the gear.
   const robotsAvailable = useRobots(selectedNsItem?.name).isSuccess
+
+  // Mock clusters are regenerated on server restart. Recover the persisted
+  // selection when it no longer exists so namespace-scoped pages remain usable.
+  useEffect(() => {
+    if (!import.meta.env.DEV || !clusters?.length || currentCluster) return
+    const fallback = clusters.find((item) => item.healthy) ?? clusters[0]
+    setCredentials(fallback.name, token, refreshToken)
+  }, [clusters, currentCluster, refreshToken, setCredentials, token])
 
   const handleLogout = () => { logout(); navigate('/login') }
   const handleClusterChange = (name: string) => {
@@ -256,7 +268,7 @@ export const TopBar: React.FC = () => {
 
       {/* Nav */}
       <nav className="flex items-center gap-0.5" aria-label="Primary">
-        {visibleNavItems.map(({ to, label, Icon, cfunc, studio }) => (
+        {visibleNavItems.map(({ to, label, Icon, cfunc, beta, studio }) => (
           <NavLink
             key={to}
             to={cfunc && !features.functions ? '/pools' : to}
@@ -280,7 +292,7 @@ export const TopBar: React.FC = () => {
                   )}
                 />
                 <span className={cn(!wide && 'hidden md:inline')}>{label}</span>
-                {(cfunc || studio) && <BetaTag className={cn(!wide && 'hidden md:inline-flex')} />}
+                {(cfunc || beta || studio) && <BetaTag className={cn(!wide && 'hidden md:inline-flex')} />}
               </>
               )
             }}

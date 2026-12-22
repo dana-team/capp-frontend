@@ -12,20 +12,20 @@ export const DetailCrumbs: React.FC<{
   /** Optional middle crumb, e.g. the Capp on its revisions page. */
   via?: { to: string; name: string }
 }> = ({ to, parent, name, via }) => (
-  <nav className="mb-4 inline-flex max-w-full items-center gap-1 rounded-full bg-background/70 px-3 py-1 text-sm backdrop-blur-md">
-    <Link to={to} className="text-text-secondary transition-colors hover:text-text">
+  <nav className="mb-4 inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-card/90 px-4 py-2 text-sm shadow-sm backdrop-blur-md">
+    <Link to={to} className="font-medium text-primary transition-colors hover:underline">
       {parent}
     </Link>
     <CaretRightIcon size={13} className="shrink-0 text-text-muted" />
     {via && (
       <>
-        <Link to={via.to} className="truncate text-text-secondary transition-colors hover:text-text">
+        <Link to={via.to} className="truncate font-medium text-primary transition-colors hover:underline">
           {via.name}
         </Link>
         <CaretRightIcon size={13} className="shrink-0 text-text-muted" />
       </>
     )}
-    <span className="truncate text-text">{name}</span>
+    <span className="truncate font-semibold text-text">{name}</span>
   </nav>
 )
 

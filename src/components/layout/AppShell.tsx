@@ -27,6 +27,8 @@ export const DASHBOARD_ROUTES: string[] = [
   '/capps',
   '/secrets',
   '/configmaps',
+  '/imagebuilds',
+  '/imagebuilds/:namespace/:name',
   '/capps/:namespace/:name',
   '/secrets/:namespace/:name',
   '/configmaps/:namespace/:name',

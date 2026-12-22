@@ -2,7 +2,7 @@ import { backendClient, clusterBase } from './client';
 import type { DriftActionRequest, DriftActionResponse } from '@/types/drift';
 
 /** The kinds whose drift can be resolved one object at a time, by their path segment. */
-export type DriftKind = 'capps' | 'configmaps' | 'secrets';
+export type DriftKind = 'capps' | 'configmaps' | 'secrets' | 'imagebuilds';
 export type DriftAction = 'revert' | 'accept';
 
 /**

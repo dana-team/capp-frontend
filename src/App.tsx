@@ -24,6 +24,8 @@ const CreateCappPage = page(() => import('@/pages/CreateCappPage'), 'CreateCappP
 const EditCappPage = page(() => import('@/pages/EditCappPage'), 'EditCappPage');
 const CappRevisionsPage = page(() => import('@/pages/CappRevisionsPage'), 'CappRevisionsPage');
 const CappDetailPage = page(() => import('@/pages/CappDetailPage'), 'CappDetailPage');
+const ImageBuildListPage = page(() => import('@/pages/ImageBuildPages'), 'ImageBuildListPage');
+const ImageBuildDetailPage = page(() => import('@/pages/ImageBuildPages'), 'ImageBuildDetailPage');
 const ConfigMapListPage = page(() => import('@/pages/ConfigMapListPage'), 'ConfigMapListPage');
 const ConfigMapDetailPage = page(() => import('@/pages/ConfigMapDetailPage'), 'ConfigMapDetailPage');
 const CreateConfigMapPage = page(() => import('@/pages/CreateConfigMapPage'), 'CreateConfigMapPage');
@@ -102,6 +104,8 @@ const App: React.FC = () => {
           <Route path="/pools/new" element={<CreatePoolPage />} />
           <Route path="/pools/:namespace/:name" element={<PoolDetailPage />} />
           <Route path="/pools/:namespace/:name/edit" element={<EditPoolPage />} />
+          <Route path="/imagebuilds" element={<ImageBuildListPage />} />
+          <Route path="/imagebuilds/:namespace/:name" element={<ImageBuildDetailPage />} />
           <Route path="/configmaps" element={<ConfigMapListPage />} />
           <Route path="/configmaps/new" element={<CreateConfigMapPage />} />
           <Route path="/configmaps/:namespace/:name" element={<ConfigMapDetailPage />} />

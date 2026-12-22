@@ -11,14 +11,15 @@ import { useResolveDrift } from '@/hooks/useDrift'
 import type { Drift, DriftMissing } from '@/types/drift'
 import { formatTimestamp, relativeTime } from '@/utils/time'
 
-const NOUN: Record<DriftKind, string> = { capps: 'Capp', configmaps: 'ConfigMap', secrets: 'Secret' }
-const LIST_PATH: Record<DriftKind, string> = { capps: '/capps', configmaps: '/configmaps', secrets: '/secrets' }
+const NOUN: Record<DriftKind, string> = { capps: 'Capp', configmaps: 'ConfigMap', secrets: 'Secret', imagebuilds: 'ImageBuild' }
+const LIST_PATH: Record<DriftKind, string> = { capps: '/capps', configmaps: '/configmaps', secrets: '/secrets', imagebuilds: '/imagebuilds' }
 
 /** What restoring creates, said before it is done. */
 export const RESTORES: Record<DriftKind | 'namespaces', string> = {
   capps: 'The Capp is created again with the spec, labels and annotations of its backup. ConfigMaps and Secrets it uses are restored on their own pages.',
   configmaps: 'The ConfigMap is created again with the data, labels and annotations of its backup.',
   secrets: 'The Secret is created again with the values, labels and annotations of its backup.',
+  imagebuilds: 'The ImageBuild is created again with its backed-up configuration.',
   namespaces: 'The namespace is created again with the quota and members of its backup. Its Capps, ConfigMaps and Secrets are restored on their own pages.',
 }
 
@@ -92,13 +93,14 @@ export const RestoreActions: React.FC<RestoreActionsProps> = ({ restores, resolv
         </Alert>
       )}
       {confirming ? (
-        <div className="flex max-w-md flex-col gap-2 sm:items-end">
+        <div role="group" aria-label={confirming === 'revert' ? 'Confirm restore' : 'Confirm forget'} className="flex max-w-md flex-col gap-2 sm:items-end">
+          <h3 className="text-sm font-semibold text-text">Confirm {confirming === 'revert' ? 'restore' : 'forget'}?</h3>
           <p className="text-sm text-text-secondary sm:text-right">{confirming === 'revert' ? restores : FORGETS}</p>
           <div className="flex gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setConfirming(null)} disabled={busy}>
-              Cancel
+            <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(null)} disabled={busy}>
+              Back
             </Button>
-            <Button variant={confirming === 'revert' ? 'primary' : 'danger'} size="sm" onClick={() => void run(confirming)} disabled={busy}>
+            <Button type="button" variant={confirming === 'revert' ? 'primary' : 'danger'} size="sm" onClick={() => void run(confirming)} disabled={busy}>
               {busy && <CircleNotchIcon size={14} className="mr-1.5 animate-spin" />}
               {confirming === 'revert' ? 'Restore' : 'Forget'}
             </Button>
@@ -106,10 +108,10 @@ export const RestoreActions: React.FC<RestoreActionsProps> = ({ restores, resolv
         </div>
       ) : (
         <div className="flex gap-2">
-          <Button variant="secondary" size="sm" onClick={ask('revert')}>
+          <Button type="button" variant="secondary" size="sm" onClick={ask('revert')}>
             <ArrowCounterClockwiseIcon size={14} className="mr-1.5" /> Restore
           </Button>
-          <Button variant="ghost" size="sm" onClick={ask('accept')}>
+          <Button type="button" variant="ghost" size="sm" onClick={ask('accept')}>
             Forget
           </Button>
         </div>
