@@ -194,3 +194,17 @@ Contributions are welcome! Please open an issue or submit a pull request.
 - Path alias `@/*` resolves to `src/*` — use it for all internal imports.
 - The `cn()` utility (`src/lib/utils.ts`) combines `clsx` and `tailwind-merge` for conditional class names.
 - New shadcn/ui components can be scaffolded with `npx shadcn add <component>`.
+
+### Configure and inspect ImageBuilds
+
+Select a cluster and open **ImageBuilds** to browse independent builds across all accessible namespaces, or choose a namespace in the top bar to narrow the list. Select a name to inspect its configuration and operator observations; the detail refreshes every eight seconds while open. A failed refresh marks retained observations as stale. Access and other API errors are separate from conditions reported by the operator.
+
+Missing observations are unknown. The last successful image remains visible even if a later build fails; it does not indicate that a Capp has deployed that image. Backup drift and warnings describe the resource's recorded configuration, independently of build outcomes.
+
+Create an ImageBuild from the scoped list, or choose **Edit configuration** on its detail page. Enter the Git source, then choose **Build from source code** to automatically detect how to build while ignoring build files, or **Use a build file** to follow a repository `Containerfile` or `Dockerfile`. Set the untagged output repository and enter any source or registry Secret names; Secret values are not retrieved. Existing rebuild and OnPush settings are preserved on edit. Saving configuration does not request a build.
+
+On the ImageBuild detail page, enter an output tag and choose **Request build**. Acceptance means the backend recorded the request; it does not mean the build has started or succeeded. Inspect the refreshed operator observations for progress and the last successful image. If the request slot or queue is full, retry later.
+
+To delete an ImageBuild, choose **Delete build** on its detail page and confirm the name, cluster, and namespace. This deletes the ImageBuild only; Capps and published images remain.
+
+When configuring a Capp to track a registry image, optionally select an ImageBuild source cluster and namespace, then choose its configured output repository. The source can be in a different cluster. Configure the tracked container, registry credentials, and tag or SemVer separately. This copies only the repository into the Capp configuration; it does not link or change the ImageBuild. Build success, registry resolution, and Capp rollout are independent outcomes.

@@ -25,7 +25,7 @@ interface DriftTarget {
   name: string
 }
 
-const NOUN: Record<DriftKind, string> = { capps: 'Capp', configmaps: 'ConfigMap', secrets: 'Secret' }
+const NOUN: Record<DriftKind, string> = { capps: 'Capp', configmaps: 'ConfigMap', secrets: 'Secret', imagebuilds: 'ImageBuild' }
 
 /** What each choice does, said before it is made. */
 const CONSEQUENCE: Record<DriftAction, Record<DriftKind, string>> = {
@@ -33,11 +33,13 @@ const CONSEQUENCE: Record<DriftAction, Record<DriftKind, string>> = {
     capps: 'The Capp is changed back to its backup, which rolls out a new revision.',
     configmaps: 'The ConfigMap is changed back to its backup. Capps that roll out on its changes are restarted.',
     secrets: 'The Secret is changed back to its backup. Capps that roll out on its changes are restarted.',
+    imagebuilds: 'The ImageBuild configuration is changed back to its backup.',
   },
   accept: {
     capps: 'The cluster is left as it is, and becomes the new backup.',
     configmaps: 'The cluster is left as it is, and becomes the new backup.',
     secrets: 'The cluster is left as it is, and becomes the new backup.',
+    imagebuilds: 'The cluster is left as it is, and becomes the new backup.',
   },
 }
 
@@ -192,9 +194,14 @@ export const DriftDialog: React.FC<DriftDialogProps> = ({ open, onOpenChange, ki
               <Button variant="outline" onClick={() => setConfirming(null)} disabled={isPending}>
                 Back
               </Button>
-              <Button onClick={() => void run(confirming)} disabled={isPending}>
+              <Button
+                className="min-w-36"
+                aria-label={confirming === 'accept' ? 'Keep cluster version' : 'Restore backup'}
+                onClick={() => void run(confirming)}
+                disabled={isPending}
+              >
                 {isPending && <CircleNotchIcon size={14} className="mr-1.5 animate-spin" />}
-                {ACTION_LABEL[confirming]}
+                <span className="text-primary-foreground">{confirming === 'accept' ? 'Keep cluster version' : 'Restore backup'}</span>
               </Button>
             </>
           ) : (

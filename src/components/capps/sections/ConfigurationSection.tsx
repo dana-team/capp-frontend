@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Control, Controller, FieldErrors, useWatch } from 'react-hook-form';
+import { Control, Controller, FieldErrors, UseFormWatch, useWatch } from 'react-hook-form';
 import { Plus, Trash } from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -14,13 +14,14 @@ import type { ConfigMapResponse } from '@/types/configmap';
 import { DOCKER_CONFIG_JSON_TYPE } from '@/utils/dockerConfig';
 import { DEFAULT_CONTAINER_PORT } from '@/types/capp';
 import { cn } from '@/lib/utils';
+import { ImageBuildRepositoryField } from './ImageBuildRepositoryField';
 
 interface ConfigurationSectionProps {
   control: Control<CappFormValues>;
   errors: FieldErrors<CappFormValues>;
   namespace: string;
   isEdit?: boolean;
-  watch: (name: keyof CappFormValues) => unknown;
+  watch: UseFormWatch<CappFormValues>;
   setValue: (name: keyof CappFormValues, value: unknown) => void;
 }
 
@@ -378,7 +379,7 @@ export const ConfigurationSection: React.FC<ConfigurationSectionProps> = ({
           </div>
         )} />
         {watch('imageMode') === 'tracked' ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Controller name="imageRepository" control={control} render={({ field }) => <Input label="Repository" required placeholder="registry.example.com/org/image" error={errors.imageRepository?.message} {...field} />} />
+          <Controller name="imageRepository" control={control} render={({ field }) => <Input label="Repository" labelAddon={<ImageBuildRepositoryField repository={field.value} onSelect={field.onChange} />} required placeholder="registry.example.com/org/image" error={errors.imageRepository?.message} {...field} />} />
           <Controller name="imageCredentialsSecretRef" control={control} render={({ field }) => <Input label="Registry credentials Secret" required placeholder="registry-credentials" hint="Secret name in this namespace" {...field} />} />
           <Controller name="imageTag" control={control} render={({ field }) => <Input label="Exact tag" placeholder="stable" hint="Use this or SemVer, not both" {...field} />} />
           <Controller name="imageSemver" control={control} render={({ field }) => <Input label="SemVer range" placeholder=">=1.2.0 <2.0.0" hint="Use this or an exact tag, not both" {...field} />} />

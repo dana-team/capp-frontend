@@ -3,6 +3,7 @@ import { listCapps, listCappsInNamespace } from '@/api/capps';
 import { listConfigMaps, listConfigMapsInNamespace } from '@/api/configmaps';
 import { resolveDrift, resolveNamespaceDrift, type DriftAction, type DriftKind } from '@/api/drift';
 import { listSecrets, listSecretsInNamespace } from '@/api/secrets';
+import { listImageBuilds } from '@/api/imagebuilds';
 import { useNamespaceContext } from '@/context/NamespaceContext';
 import { boundCappsPrefix } from '@/hooks/useBoundCapps';
 import { getBackendUrl } from '@/lib/config';
@@ -14,6 +15,7 @@ const QUERY: Record<DriftKind, { one: string; list: string }> = {
   capps: { one: 'capp', list: 'capps' },
   configmaps: { one: 'configmap', list: 'configmaps' },
   secrets: { one: 'secret', list: 'secrets' },
+  imagebuilds: { one: 'imagebuild', list: 'imagebuilds' },
 };
 
 /** The list endpoints, as useCapps, useConfigmaps and useSecrets call them. */
@@ -24,6 +26,10 @@ const LISTS: Record<DriftKind, {
   capps: { all: listCapps, inNamespace: listCappsInNamespace },
   configmaps: { all: listConfigMaps, inNamespace: listConfigMapsInNamespace },
   secrets: { all: listSecrets, inNamespace: listSecretsInNamespace },
+  imagebuilds: {
+    all: async () => ({ missing: [] }),
+    inNamespace: listImageBuilds,
+  },
 };
 
 /** What a revert or accept sends back: the drift exactly as it was shown. */
@@ -64,6 +70,7 @@ export function useResolveDrift(kind: DriftKind) {
         // A reverted Capp gets a new revision; a reverted ConfigMap or Secret restarts the Capps that opted in.
         kind === 'capps' ? ['capp-revisions', backendUrl, cluster, namespace, name] : ['capp', backendUrl, cluster],
         kind === 'capps' ? boundCappsPrefix(cluster) : ['capps', backendUrl, cluster],
+        ...(kind === 'imagebuilds' ? [['imagebuild', backendUrl, cluster, namespace, name], ['imagebuilds', backendUrl, cluster]] : []),
       ];
       return refreshQueries(queryClient, ...keys);
     },

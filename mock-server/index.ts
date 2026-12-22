@@ -30,6 +30,7 @@ import { boundFunctions, deployStudioFunction, registerCfuncRoutes, seedCfunc } 
 import { filterOf } from './labels';
 import { registerRobotRoutes, seedRobots } from './robots';
 import { startStudioMock } from './studio';
+import { registerImageBuildRoutes, seedImageBuilds } from './imagebuilds';
 
 const PORT = Number(process.env.PORT) || 8080;
 const STUDIO_PORT = process.env.MOCK_STUDIO_PORT === undefined ? 8090 : Number(process.env.MOCK_STUDIO_PORT);
@@ -135,7 +136,7 @@ function accessibleNamespaces(cluster: string): Set<string> | undefined {
 }
 
 /** Cluster-wide lists of namespaced resources need cluster-scoped RBAC. */
-const CLUSTER_WIDE_LIST = /^\/api\/v1\/clusters\/[^/]+\/(capps|configmaps|secrets|cfunc\/pools|cfunc\/functions)\/?$/;
+const CLUSTER_WIDE_LIST = /^\/api\/v1\/clusters\/[^/]+\/(capps|configmaps|secrets|imagebuilds|cfunc\/pools|cfunc\/functions)\/?$/;
 
 /** Returns true (after replying 403) when a namespace-scoped user oversteps, like Kubernetes RBAC would. */
 function rbacGuard(res: ServerResponse, method: string, path: string, params: Record<string, string>): boolean {
@@ -486,6 +487,15 @@ registerRobotRoutes({
   hasNamespace: (cluster, namespace) => Boolean(store.getNamespace(cluster, namespace)),
 });
 
+// ── ImageBuilds ──────────────────────────────────────────────────────────────
+
+registerImageBuildRoutes({
+  route,
+  send,
+  error,
+  hasNamespace: (cluster, namespace) => Boolean(store.getNamespace(cluster, namespace)),
+});
+
 // ── Capps ────────────────────────────────────────────────────────────────────
 
 const CAPP = `${NS}/:namespace/capps`;
@@ -740,6 +750,7 @@ for (const c of store.listClusters()) {
   const namespaces = (store.listNamespaces(c.name)?.items ?? []).map((ns) => ns.name);
   seedCfunc(c.name, namespaces);
   if (namespaces[0]) seedRobots(c.name, namespaces[0]);
+  if (namespaces[0]) seedImageBuilds(c.name, namespaces[0]);
 }
 if (STUDIO_PORT > 0) {
   startStudioMock(STUDIO_PORT, {

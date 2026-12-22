@@ -854,7 +854,7 @@ export const CappForm: React.FC<CappFormProps> = ({
                   errors={errors}
                   namespace={namespace}
                   isEdit={isEdit}
-                  watch={watch as (name: keyof CappFormValues) => unknown}
+                  watch={watch}
                   setValue={setValue as (name: keyof CappFormValues, value: unknown) => void}
                 />
                 <ScaleSection control={control} />
