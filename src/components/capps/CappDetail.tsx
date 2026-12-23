@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils'
 import { StatBand } from '@/components/layout/StatBand'
 import { StatTile, toneDot } from '@/components/layout/StatTile'
 import { DetailHeader, SectionSheet, DataTable, rowCls } from '@/components/layout/DetailParts'
+import { DocumentationLink } from '@/components/layout/DocumentationLink'
 import { cappHealth, HEALTH_LABEL, HEALTH_TEXT, HEALTH_TONE } from '@/utils/cappHealth'
 import { scalesToZero } from '@/utils/cappBuilder'
 import { StudioAppLink } from '@/components/studio/StudioAppLink'
@@ -99,6 +100,7 @@ export const CappDetail: React.FC<CappDetailProps> = ({
         }
         actions={
           <>
+            <DocumentationLink resource="capps" />
             <DriftActions kind="capps" namespace={namespace} name={capp.name} drift={capp.drift} />
             {onMigrate && (
               <Button variant="secondary" size="sm" onClick={onMigrate}>

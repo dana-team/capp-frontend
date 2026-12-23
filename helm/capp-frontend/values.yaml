@@ -33,6 +33,14 @@ gitSystemUser: ""
 # Example: studioUrl: "https://studio.example.com"
 studioUrl: ""
 
+# Documentation URLs are optional. A link appears on the matching resource pages
+# only when its URL is set.
+documentationLinks:
+  capps: ""
+  functions: ""
+  imageBuilds: ""
+  studio: ""
+
 # Additional environment variables passed to the container in both deployment modes.
 # Format: [{name: FOO, value: bar}]
 env: []

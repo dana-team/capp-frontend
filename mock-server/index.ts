@@ -303,6 +303,7 @@ route('GET', '/openapi.yaml', ({ res }) => {
 });
 
 route('GET', '/api/v1/auth/mode', ({ res }) => send(res, 200, { mode: auth.authMode }));
+route('GET', '/api/v1/version', ({ res }) => send(res, 200, { version: '0.0.0-mock' }));
 const authReply = <T>(res: ServerResponse, r: auth.AuthResult<T>) =>
   r.ok ? send(res, 200, r.data) : error(res, r.status, r.code, r.message);
 route('POST', '/api/v1/auth/login', ({ res, body }) => authReply(res, auth.login(body)));

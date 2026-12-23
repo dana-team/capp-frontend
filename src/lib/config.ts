@@ -3,6 +3,12 @@ declare global {
     CAPP_BACKEND_URL?: string
     CAPP_GIT_SYSTEM_USER?: string
     CAPP_STUDIO_URL?: string
+    CAPP_DOCS_URLS?: {
+      capps?: string
+      functions?: string
+      imageBuilds?: string
+      studio?: string
+    }
   }
 }
 
@@ -54,4 +60,30 @@ export function getGitSystemUser(): string | undefined {
     return runtimeUser
   }
   return import.meta.env.VITE_GIT_SYSTEM_USER || undefined
+}
+
+export type DocumentationResource = 'capps' | 'functions' | 'imageBuilds' | 'studio'
+
+const DEV_DOCUMENTATION_URLS: Record<DocumentationResource, string> = {
+  capps: 'https://github.com/dana-team/capp-frontend/blob/main/docs/workflows.md#3-creating-a-capp',
+  functions: 'https://github.com/dana-team/capp-backend/blob/main/README.md#functions',
+  imageBuilds: 'https://github.com/dana-team/capp-frontend/blob/main/README.md#configure-and-inspect-imagebuilds',
+  studio: 'https://github.com/dana-team/capp-frontend/blob/main/README.md#studio',
+}
+
+/** Returns an explicitly configured external docs URL, or empty when disabled. */
+export function getDocumentationUrl(resource: DocumentationResource): string {
+  const viteKey = {
+    capps: import.meta.env.VITE_CAPP_DOCS_URL,
+    functions: import.meta.env.VITE_FUNCTION_DOCS_URL,
+    imageBuilds: import.meta.env.VITE_IMAGEBUILDS_DOCS_URL,
+    studio: import.meta.env.VITE_STUDIO_DOCS_URL,
+  }[resource]
+  const value = rendered(window.CAPP_DOCS_URLS?.[resource]) ?? viteKey ?? (import.meta.env.DEV ? DEV_DOCUMENTATION_URLS[resource] : '')
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : ''
+  } catch {
+    return ''
+  }
 }
