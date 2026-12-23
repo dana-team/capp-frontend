@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { PlusIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { DocumentationLink } from '@/components/layout/DocumentationLink'
 import { useNamespaceContext } from '@/context/NamespaceContext'
 import { useCfuncFeatures, useFunctions, usePools } from '@/hooks/useCfunc'
 import { cn } from '@/lib/utils'
@@ -36,8 +37,9 @@ export const CfuncHeader: React.FC<{ view: CfuncView }> = ({ view }) => {
         title="Functions"
         badge={<BetaTag />}
         description={selectedNamespace ? `Namespace ${selectedNamespace}` : 'All namespaces'}
-        actions={
-          view === 'pools' ? (
+        actions={<>
+          <DocumentationLink resource="functions" />
+          {view === 'pools' ? (
             <Button variant="primary" onClick={() => navigate('/pools/new')}>
               <PlusIcon size={14} />
               Create Pool
@@ -47,8 +49,8 @@ export const CfuncHeader: React.FC<{ view: CfuncView }> = ({ view }) => {
               <PlusIcon size={14} />
               Create Function
             </Button>
-          )
-        }
+          )}
+        </>}
       />
 
       {views.length > 1 && (
