@@ -170,6 +170,25 @@ describe("studio mock", () => {
     expect([r.status, r.body.error.code, r.body.error.owner]).toEqual([409, "LOCKED", "bob"]);
   });
 
+  it("deletes an app: pending until its repository is gone, name blocked meanwhile", async () => {
+    const token = await login();
+    const del = await call("DELETE", `${NS}/team-a/apps/tickets`, { token });
+    expect([del.status, del.body.phase, del.body.deletion.requestedBy]).toEqual([202, "pendingDeletion", "alice"]);
+    expect((await call("POST", `${NS}/team-a/apps/tickets/sessions`, { token })).body.error.code).toBe("APP_DELETED");
+    expect((await call("POST", `${NS}/team-a/apps/tickets/publish`, { token })).body.error.code).toBe("APP_DELETED");
+    expect((await call("POST", `${NS}/team-a/apps`, { token, json: { name: "tickets" } })).body.error.code).toBe("APP_PENDING_DELETION");
+    const listed = (await call("GET", `${NS}/team-a/apps`, { token })).body.items.find((a: { name: string }) => a.name === "tickets");
+    expect(listed.phase).toBe("pendingDeletion");
+    now += 3 * 60 * 1000;
+    expect((await call("GET", `${NS}/team-a/apps/tickets`, { token })).status).toBe(404);
+    expect((await call("POST", `${NS}/team-a/apps`, { token, json: { name: "tickets" } })).status).toBe(201);
+  });
+
+  it("an app held by another user cannot be deleted", async () => {
+    const r = await call("DELETE", `${NS}/team-a/apps/billing`, { token: await login() });
+    expect([r.status, r.body.error.code]).toEqual([409, "LOCKED"]);
+  });
+
   it("other users' sessions are not found", async () => {
     const alice = await login("alice");
     const id = (await call("POST", `${NS}/team-a/apps/tickets/sessions`, { token: alice })).body.id;
