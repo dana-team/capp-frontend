@@ -405,6 +405,7 @@ export class MockStore {
       status: {
         conditions: [],
         stateStatus: { state, lastChange: now },
+        defaultUrl: `http://${name}.${ns}.knative.example.com`,
       },
     };
     // Omitting the strategy keeps it: only DELETE .../rollout/strategy removes one.

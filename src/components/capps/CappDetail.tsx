@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/CopyButton'
 import { ConditionsTable } from './ConditionsTable'
+import { CappRoute } from './CappRoute'
 import { CappMetrics } from './metrics/CappMetrics'
 import { CappLogs } from './CappLogs'
 import { RolloutStrip } from './rollout/RolloutStrip'
@@ -167,27 +168,7 @@ export const CappDetail: React.FC<CappDetailProps> = ({
           </div>
         </StatTile>
         <StatTile index={3} label="Route">
-          <div className="mt-3 min-w-0">
-            {capp.routeSpec?.hostname ? (
-              <a
-                href={`http${capp.routeSpec.tlsEnabled ? 's' : ''}://${capp.routeSpec.hostname}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block truncate text-sm font-medium text-accent hover:underline"
-              >
-                {capp.routeSpec.hostname}
-              </a>
-            ) : (
-              <span className="text-sm text-text-muted">No hostname</span>
-            )}
-            {capp.routeSpec && (
-              <div className="mt-2">
-                {capp.routeSpec.tlsEnabled
-                  ? <Badge variant="success">TLS enabled</Badge>
-                  : <Badge variant="default">TLS disabled</Badge>}
-              </div>
-            )}
-          </div>
+          <CappRoute capp={capp} />
         </StatTile>
         <StatTile index={4} label="Created">
           <TileValue

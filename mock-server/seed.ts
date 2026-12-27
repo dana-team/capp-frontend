@@ -192,6 +192,7 @@ function genCapp(
     status: {
       conditions: [],
       stateStatus: { state, lastChange: iso(now, faker.number.int({ min: 1, max: 60 * 24 * 10 })) },
+      defaultUrl: `http://${name}.${ns}.knative.${cluster}.example.com`,
     },
   };
 

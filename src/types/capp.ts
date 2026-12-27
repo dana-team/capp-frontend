@@ -220,6 +220,11 @@ export interface CappStatusResponse {
     observedSecretResourceVersion?: string;
     conditions?: ConditionResponse[];
   };
+  /**
+   * The default route Knative gives the Capp's Service. Set with or without
+   * routeSpec.hostname; absent until Knative reports a URL or on an older backend.
+   */
+  defaultUrl?: string;
 }
 
 /** Capp metadata and spec, without status. Shared by CappResponse and CappRevisionResponse. */
