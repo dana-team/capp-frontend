@@ -6,7 +6,7 @@
  * MOCK_STUDIO_PORT (8090; 0 turns the studio mock off), MOCK_FRONTEND_URL (http://localhost:3000).
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { BoundResourceKind } from '../src/types/bound';
@@ -311,6 +311,22 @@ route('POST', '/api/v1/auth/refresh', ({ res, body }) => authReply(res, auth.ref
 route('GET', '/api/v1/auth/openshift/authorize', ({ res }) => authReply(res, auth.openshiftAuthorize()));
 route('POST', '/api/v1/auth/openshift/callback', ({ res, body }) => authReply(res, auth.openshiftCallback(body)));
 route('GET', '/api/v1/sizes', ({ res }) => send(res, 200, store.getSizes()));
+const mockCliRelease = (version: string) => ({
+  version,
+  downloads: ['linux', 'darwin', 'windows'].flatMap((os) =>
+    ['amd64', 'arm64'].map((arch) => ({
+      os,
+      arch,
+      url: `https://example.com/mock/${version}/cappctl-${os}-${arch}`,
+      sha256: createHash('sha256').update(`mock-cappctl-${version}-${os}-${arch}`).digest('hex'),
+    })),
+  ),
+});
+const recommendedCliVersion = 'v1.2.3';
+route('GET', '/api/v1/cli/downloads', ({ res }) => send(res, 200, {
+  ...mockCliRelease(recommendedCliVersion),
+  mockVersions: [recommendedCliVersion, 'v1.2.2', 'v1.1.0'].map(mockCliRelease),
+}));
 
 // ── Clusters ─────────────────────────────────────────────────────────────────
 
