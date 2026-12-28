@@ -9,6 +9,8 @@ import { SimpleSelect } from '@/components/ui/select'
 import { Sheet } from '@/components/layout/Sheet'
 import { getBackendUrl } from '@/lib/config'
 import { useSecrets } from '@/hooks/useSecrets'
+import { SecretTemplateForm, templateLabels, type SecretTemplate } from '@/components/secrets/SecretTemplateForm'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 const optionalString = z.string().optional()
 const intentSchema = z.strictObject({
@@ -17,14 +19,17 @@ const intentSchema = z.strictObject({
   output: z.strictObject({ image: z.string(), pushSecret: optionalString }),
   rebuild: z.strictObject({ mode: z.literal('OnPush') }).optional(),
   onPush: z.strictObject({ webhookSecretName: z.string(), webhookSecretKey: z.string() }).optional(),
+  gitWebhook: z.strictObject({ secretName: z.string(), secretKey: z.string() }).optional(),
 }).refine((spec) => Boolean(spec.rebuild) === Boolean(spec.onPush))
 
 type Intent = z.infer<typeof intentSchema>
+const CREATE_SECRET = '__create_secret__'
 const emptyIntent: Intent = { source: { type: 'Git', git: { url: '' } }, buildFile: { mode: 'Present' }, output: { image: '' } }
 
 function secretOptions(names: string[], current: string, noneLabel: string) {
   return [
     { value: '', label: noneLabel },
+    { value: CREATE_SECRET, label: '+ Create Secret…' },
     ...names.map((name) => ({ value: name, label: name })),
     ...(current && !names.includes(current) ? [{ value: current, label: `${current} (not found)` }] : []),
   ]
@@ -37,6 +42,8 @@ export function ImageBuildForm({ cluster, namespace, build, onClose }: { cluster
   const [error, setError] = useState('')
   const [saved, setSaved] = useState<ImageBuild>()
   const [saving, setSaving] = useState(false)
+  const [secretSaving, setSecretSaving] = useState(false)
+  const [template, setTemplate] = useState<Exclude<SecretTemplate, 'webhook'> | null>(null)
   const queryClient = useQueryClient()
   const backend = getBackendUrl()
   const { data: secrets = [] } = useSecrets(namespace)
@@ -71,7 +78,7 @@ export function ImageBuildForm({ cluster, namespace, build, onClose }: { cluster
   if (build && !parsed?.success) return <div role="alert" className="space-y-2"><p>This configuration cannot be safely represented or preserved by this form. Editing is unavailable.</p><Button type="button" variant="ghost" onClick={onClose}>Close</Button></div>
 
   const disabled = saving || (!!saved && !build)
-  return <form onSubmit={(event) => void submit(event)} onChange={() => { if (build) setSaved(undefined) }} className="flex flex-col gap-5">
+  return <><form onSubmit={(event) => void submit(event)} onChange={() => { if (build) setSaved(undefined) }} className="flex flex-col gap-5">
     <header className="border-b border-border-subtle pb-4">
       <h2 className="font-display text-2xl font-medium text-text">{build ? 'Edit configuration' : 'Create ImageBuild'}</h2>
       <p className="mt-1 text-sm text-text-muted">Saving configuration does not request a build. Secret fields contain names only.</p>
@@ -82,7 +89,7 @@ export function ImageBuildForm({ cluster, namespace, build, onClose }: { cluster
         <Input label="Git URL" required placeholder="https://github.com/org/repo.git" value={spec.source.git.url} onChange={(event) => setSpec({ ...spec, source: { ...spec.source, git: { ...spec.source.git, url: event.target.value } } })} />
         <Input label="Git revision" hint="Branch, tag, or commit; defaults to the repository default." value={spec.source.git.revision ?? ''} onChange={(event) => setSpec({ ...spec, source: { ...spec.source, git: { ...spec.source.git, revision: event.target.value || undefined } } })} />
         <Input label="Context directory" hint="Directory containing the build context." placeholder="/" value={spec.source.contextDir ?? ''} onChange={(event) => setSpec({ ...spec, source: { ...spec.source, contextDir: event.target.value || undefined } })} />
-        <SimpleSelect label="Source Secret" hint="Optional Secret used to clone a private repository." options={sourceSecretOptions} value={sourceSecret} onChange={(value) => setSpec({ ...spec, source: { ...spec.source, git: { ...spec.source.git, cloneSecret: value || undefined } } })} />
+        <div className="space-y-2"><SimpleSelect label="Source Secret" hint="Optional Secret used to clone a private repository." options={sourceSecretOptions} value={sourceSecret} onChange={(value) => { if (value === CREATE_SECRET) setTemplate('git'); else setSpec({ ...spec, source: { ...spec.source, git: { ...spec.source.git, cloneSecret: value || undefined } } }) }} /></div>
         <fieldset className="min-w-0 space-y-2 sm:col-span-2">
           <legend className="text-sm font-medium text-text-secondary">Choose how to build the image</legend>
           <div className="grid gap-2">
@@ -98,7 +105,7 @@ export function ImageBuildForm({ cluster, namespace, build, onClose }: { cluster
           </div>
         </fieldset>
         <Input label="Output repository" hint="Image repository to push to, without a tag (for example, registry.example.com/team/image)." required placeholder="registry.example.com/team/image" className="font-mono" value={spec.output.image} onChange={(event) => setSpec({ ...spec, output: { ...spec.output, image: event.target.value } })} />
-        <SimpleSelect label="Registry Secret" hint="Optional Secret used to push to a private registry." options={registrySecretOptions} value={registrySecret} onChange={(value) => setSpec({ ...spec, output: { ...spec.output, pushSecret: value || undefined } })} />
+        <div className="space-y-2"><SimpleSelect label="Registry Secret" hint="Optional Secret used to push to a private registry." options={registrySecretOptions} value={registrySecret} onChange={(value) => { if (value === CREATE_SECRET) setTemplate('registry'); else setSpec({ ...spec, output: { ...spec.output, pushSecret: value || undefined } }) }} /></div>
       </Sheet>
     </fieldset>
     {error && <p role="alert" className="rounded border border-danger/40 p-3 text-sm text-danger">Unable to save configuration: {error}</p>}
@@ -108,4 +115,11 @@ export function ImageBuildForm({ cluster, namespace, build, onClose }: { cluster
       <Button type="submit" variant="primary" loading={saving} disabled={disabled}>{build ? 'Save configuration' : 'Create ImageBuild'}</Button>
     </div>
   </form>
+    <Dialog open={template !== null} onOpenChange={(open) => { if (!open && !secretSaving) setTemplate(null) }}><DialogContent><DialogHeader><DialogTitle>Create {template && templateLabels[template]}</DialogTitle><DialogDescription>Create a Secret in namespace {namespace}.</DialogDescription></DialogHeader>
+      {template && <SecretTemplateForm key={template} template={template} cluster={cluster} namespace={namespace} onSavingChange={setSecretSaving} onCancel={() => setTemplate(null)} onCreated={(secretName) => {
+        setSpec((current) => template === 'git' ? { ...current, source: { ...current.source, git: { ...current.source.git, cloneSecret: secretName } } } : { ...current, output: { ...current.output, pushSecret: secretName } })
+        setTemplate(null)
+      }} />}
+    </DialogContent></Dialog>
+  </>
 }

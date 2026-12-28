@@ -159,7 +159,7 @@ export const SecretForm: React.FC<SecretFormProps> = ({
             facts={[
               ["Namespace", namespace ?? "-"],
               ["Type", kind === "imagePull" ? "Image pull secret" : "Generic"],
-              ["Entries", kind === "imagePull" ? "1" : String(fields.length)],
+              ["Secret data keys", kind === "imagePull" ? "1" : String(fields.length)],
             ]}
             note="Values are sent to the cluster and stored as a Kubernetes Secret. They stay masked here until you reveal them."
           />

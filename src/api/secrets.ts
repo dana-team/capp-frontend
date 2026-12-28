@@ -26,9 +26,9 @@ export function deleteSecret(namespace: string, name: string): Promise<void> {
   );
 }
 
-export function createSecret(namespace: string, req: SecretRequest): Promise<SecretResponse> {
+export function createSecret(namespace: string, req: SecretRequest, cluster?: string): Promise<SecretResponse> {
   return backendClient<SecretResponse>(
-    `${clusterBase()}/namespaces/${encodeURIComponent(namespace)}/secrets`,
+    `${clusterBase(cluster)}/namespaces/${encodeURIComponent(namespace)}/secrets`,
     { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req) }
   );
 }
