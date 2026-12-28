@@ -54,6 +54,8 @@ const NAME = /^[a-z]([-a-z0-9]{0,38}[a-z0-9])?$/;
 const STATE = /^[A-Za-z0-9_-]{43}$/;
 const LOCK_TTL_MS = 2 * 60 * 1000;
 const BUILD_MS = 8_000;
+/** How long the mock's "GitLab" keeps a deleted app's repository. */
+const DELETION_DELAY_MS = 2 * 60 * 1000;
 const DEPLOY_MS = 8_000;
 
 const id = (n = 8) => randomBytes(n).toString("hex");
@@ -73,7 +75,7 @@ function skeleton(name: string): Map<string, string> {
 }
 
 export class Studio {
-  private readonly apps = new Map<string, App & { files: Map<string, string> }>();
+  private readonly apps = new Map<string, App & { files: Map<string, string>; purgeMs?: number }>();
   private readonly sessions = new Map<string, MockSession>();
   private readonly locks = new Map<string, { sessionId: string; owner: string; expires: number }>();
   private readonly publishes = new Map<string, MockPublish>();
@@ -144,6 +146,7 @@ export class Studio {
       createdBy: by,
       createdAt: at,
       functions: [],
+      phase: "active" as const,
       // The mock app sends its users through the console's /app-login.
       appUrl: `${this.o.publicUrl}/__mock/app/${cluster}/${ns}/${name}`,
       files: skeleton(name),
@@ -296,7 +299,7 @@ export class Studio {
 
   private startPublish(ctx: Ctx, kind: "publish" | "sync"): void {
     const app = this.app(ctx);
-    if (!app || !this.editable(ctx)) return;
+    if (!app || !this.editable(ctx) || !this.usable(ctx, app)) return;
     if (this.unready.has(`${app.cluster}/${app.namespace}`)) {
       return fail(ctx.res, 412, "PREREQUISITES_MISSING", `namespace ${app.namespace} is missing what studio needs to publish; fix the prerequisites first`);
     }
@@ -318,9 +321,28 @@ export class Studio {
 
   // ── lookups ──
 
+  /** Forgets the deleted apps whose repository the mock's GitLab has removed. */
+  private purge(): void {
+    for (const [key, a] of this.apps) {
+      if (a.purgeMs !== undefined && a.purgeMs <= this.o.now()) {
+        this.apps.delete(key);
+        for (const [pid, p] of this.publishes) if (p.appId === key) this.publishes.delete(pid);
+        this.locks.delete(key);
+      }
+    }
+  }
+
+  /** Answers 409 APP_DELETED for an app being deleted. */
+  private usable(ctx: Ctx, app: App): boolean {
+    if (!app.phase || app.phase === "active") return true;
+    fail(ctx.res, 409, "APP_DELETED", `the app ${app.name} is being deleted`);
+    return false;
+  }
+
   /** The app named by the route, after the namespace checks; answers 404 itself. */
   private app(ctx: Ctx) {
     if (!this.nsOK(ctx)) return undefined;
+    this.purge();
     const app = this.apps.get(`${ctx.params.cluster}/${ctx.params.namespace}/${ctx.params.app}`);
     if (!app) fail(ctx.res, 404, "NOT_FOUND", "not found");
     return app;
@@ -382,6 +404,7 @@ export class Studio {
       }),
       route("GET", `${NS}/apps`, (ctx) => {
         if (!this.nsOK(ctx)) return;
+        this.purge();
         const items = [...this.apps.values()].filter((a) => a.namespace === ctx.params.namespace).sort((a, b) => a.name.localeCompare(b.name));
         send(ctx.res, 200, { items: items.map(strip) });
       }),
@@ -391,7 +414,12 @@ export class Studio {
         if (!NAME.test(name) || name.startsWith("studio-")) {
           return fail(ctx.res, 400, "INVALID_NAME", "an app name is 1 to 40 lowercase letters, digits and dashes, starting with a letter and not ending with a dash");
         }
-        if (this.apps.has(`${ctx.params.cluster}/${ctx.params.namespace}/${name}`)) return fail(ctx.res, 409, "NAME_TAKEN", `an app named ${name} already exists here`);
+        this.purge();
+        const existing = this.apps.get(`${ctx.params.cluster}/${ctx.params.namespace}/${name}`);
+        if (existing?.phase === "pendingDeletion") {
+          return fail(ctx.res, 409, "APP_PENDING_DELETION", `the app ${name} is being deleted; its name is free again once its repository is gone`);
+        }
+        if (existing) return fail(ctx.res, 409, "NAME_TAKEN", `an app named ${name} already exists here`);
         const app = this.addApp(ctx.params.cluster!, ctx.params.namespace!, name, ctx.user!.username, this.iso());
         const warnings = this.unready.has(`${app.cluster}/${app.namespace}`) ? [`repository access for ${app.namespace} could not be synced yet; it is retried by the access-sync job`] : [];
         send(ctx.res, 201, { app: strip(app), warnings });
@@ -400,9 +428,27 @@ export class Studio {
         const app = this.app(ctx);
         if (app) send(ctx.res, 200, strip(app));
       }),
-      route("POST", `${NS}/apps/:app/sessions`, (ctx) => {
+      // Deletes the app's objects and marks its repository; the mock's GitLab
+      // removes it after DELETION_DELAY_MS. "billing" is held by bob: 409 LOCKED.
+      route("DELETE", `${NS}/apps/:app`, (ctx) => {
         const app = this.app(ctx);
         if (!app || !this.editable(ctx)) return;
+        if (app.phase === "pendingDeletion") return send(ctx.res, 202, strip(app));
+        const me = ctx.user!.username;
+        const lock = this.locks.get(app.id);
+        if (lock && lock.owner !== me && lock.expires > this.o.now()) {
+          return fail(ctx.res, 409, "LOCKED", `${lock.owner} is editing this app`, { owner: lock.owner, expiresAt: new Date(Math.min(lock.expires, this.o.now() + LOCK_TTL_MS)).toISOString() });
+        }
+        for (const s of this.sessions.values()) if (s.appId === app.id && s.status === "active") s.status = "ended";
+        this.locks.delete(app.id);
+        app.phase = "pendingDeletion";
+        app.deletion = { requestedBy: me, requestedAt: app.deletion?.requestedAt ?? this.iso(), repoMarkedAt: this.iso() };
+        app.purgeMs = this.o.now() + DELETION_DELAY_MS;
+        send(ctx.res, 202, strip(app));
+      }),
+      route("POST", `${NS}/apps/:app/sessions`, (ctx) => {
+        const app = this.app(ctx);
+        if (!app || !this.editable(ctx) || !this.usable(ctx, app)) return;
         const me = ctx.user!.username;
         const lock = this.locks.get(app.id);
         if (lock && lock.owner !== me && lock.expires > this.o.now()) {
@@ -494,7 +540,7 @@ export class Studio {
         const app = this.apps.get(str(ctx.body, "app"));
         if (str(ctx.body, "app").split("/").length !== 3) return fail(ctx.res, 400, "INVALID_REQUEST", "app must be <cluster>/<namespace>/<app>");
         if (!STATE.test(str(ctx.body, "state"))) return fail(ctx.res, 400, "INVALID_STATE", "the app's login state is missing or malformed; open the app again");
-        if (!app) return fail(ctx.res, 404, "NOT_FOUND", "unknown app");
+        if (!app || (app.phase && app.phase !== "active")) return fail(ctx.res, 404, "NOT_FOUND", "unknown app");
         // The mock's one user who may not use apps (log in as "carol" to see it).
         if (ctx.user!.username === "carol") return fail(ctx.res, 403, "NOT_ALLOWED", "you are not allowed to use this app");
         send(ctx.res, 200, {
@@ -545,6 +591,6 @@ function esc(s: string): string {
 
 /** Drops the mock's own fields from an answer. */
 function strip<T extends object>(x: T): Record<string, unknown> {
-  const { files: _f, events: _e, seq: _s, listeners: _l, round: _r, running: _ru, startedMs: _m, ...rest } = x as Record<string, unknown>;
+  const { files: _f, events: _e, seq: _s, listeners: _l, round: _r, running: _ru, startedMs: _m, purgeMs: _p, ...rest } = x as Record<string, unknown>;
   return rest;
 }

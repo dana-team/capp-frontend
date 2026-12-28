@@ -1,4 +1,22 @@
 // Shapes of studio's API answers (internal/api).
+
+/**
+ * An app's phase. deleting: studio is removing its objects, or that stopped
+ * (deletion.error); deleting again resumes. pendingDeletion: its objects are
+ * gone and its GitLab project is marked for deletion; studio forgets the app
+ * once GitLab has removed the project, after the instance's deletion delay.
+ */
+export type AppPhase = "active" | "deleting" | "pendingDeletion";
+
+export interface AppDeletion {
+  requestedBy: string;
+  requestedAt: string;
+  /** Why the delete stopped before the repository was marked. */
+  error?: string;
+  /** When the GitLab project was marked for deletion. */
+  repoMarkedAt?: string;
+}
+
 export interface App {
   id: string;
   cluster: string;
@@ -13,6 +31,14 @@ export interface App {
   functions: string[];
   /** Where the published app is served. */
   appUrl: string;
+  /** Absent from studio versions without app deletion. */
+  phase?: AppPhase;
+  deletion?: AppDeletion;
+}
+
+/** The app's phase; active on a studio that predates app deletion. */
+export function appPhase(a: Pick<App, "phase">): AppPhase {
+  return a.phase ?? "active";
 }
 
 export interface Session {

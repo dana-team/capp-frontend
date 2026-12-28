@@ -28,6 +28,15 @@ export function explain(e: unknown): string {
       return `${typeof e.details.owner === "string" ? e.details.owner : "Someone"} is editing until ${time(e.details.expiresAt)}.`;
     case "ROUND_RUNNING":
       return "A change is still being made; wait for it or cancel it.";
+    case "APP_DELETED":
+      return "This app is being deleted, so it can no longer be edited or published.";
+    case "APP_PENDING_DELETION":
+    case "REPO_PENDING_DELETION":
+      return "An app of that name was deleted, and GitLab still keeps its repository for its deletion delay. Choose another name, or try again once GitLab has removed it.";
+    case "PUBLISH_RUNNING":
+      return "This app is being published; try again once that publish has started.";
+    case "DELETE_RUNNING":
+      return "This app is already being deleted.";
     default:
       return e.message;
   }

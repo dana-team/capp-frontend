@@ -7,6 +7,7 @@ import { DocumentationLink } from "@/components/layout/DocumentationLink";
 import { ResourceList, ResourceRow } from "@/components/layout/ResourceList";
 import { Sheet } from "@/components/layout/Sheet";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -15,7 +16,7 @@ import { useAuthStore } from "@/store/auth";
 import { formatTimestamp, relativeTime } from "@/utils/time";
 import { api } from "../api/client";
 import { studioKeys, useStudioClusters } from "../api/queries";
-import { nsPath, type App, type Items } from "../api/types";
+import { appPhase, nsPath, type App, type Items } from "../api/types";
 import { NewAppDialog } from "../components/NewAppDialog";
 import { PrereqBanner } from "../components/PrereqBanner";
 import { explain } from "../lib/messages";
@@ -116,24 +117,48 @@ function Apps({ cluster, namespace, apps, onCreate }: { cluster: string; namespa
           />
         ) : (
           <ResourceList aria-label={`Apps in ${namespace}`}>
-            {(apps.data ?? []).map((a, i) => (
-              <ResourceRow
-                key={a.id}
-                index={i}
-                to={`/studio/apps/${encodeURIComponent(namespace)}/${encodeURIComponent(a.name)}`}
-                name={a.name}
-                subline={a.appUrl.replace(/^https?:\/\//, "")}
-                meta={
-                  <span className="hidden shrink-0 text-right text-xs text-text-muted sm:block" title={formatTimestamp(a.createdAt)}>
-                    <span className="block text-text-secondary">{a.createdBy}</span>
-                    created {relativeTime(a.createdAt)}
-                  </span>
-                }
-              />
-            ))}
+            {(apps.data ?? []).map((a, i) => {
+              const deletion = deletionLabel(a);
+              return (
+                <ResourceRow
+                  key={a.id}
+                  index={i}
+                  to={`/studio/apps/${encodeURIComponent(namespace)}/${encodeURIComponent(a.name)}`}
+                  name={a.name}
+                  subline={a.appUrl.replace(/^https?:\/\//, "")}
+                  tone={deletion?.tone}
+                  statusLabel={deletion?.label}
+                  meta={
+                    <>
+                      {deletion && (
+                        <Badge variant={deletion.tone} className="shrink-0">
+                          {deletion.label}
+                        </Badge>
+                      )}
+                      <span className="hidden shrink-0 text-right text-xs text-text-muted sm:block" title={formatTimestamp(a.createdAt)}>
+                        <span className="block text-text-secondary">{a.createdBy}</span>
+                        created {relativeTime(a.createdAt)}
+                      </span>
+                    </>
+                  }
+                />
+              );
+            })}
           </ResourceList>
         )}
       </Sheet>
     </>
   );
+}
+
+/** The list's label for an app being deleted; undefined while it is active. */
+function deletionLabel(a: App): { tone: "warning" | "danger"; label: string } | undefined {
+  switch (appPhase(a)) {
+    case "pendingDeletion":
+      return { tone: "warning", label: "Pending deletion" };
+    case "deleting":
+      return { tone: "danger", label: a.deletion?.error ? "Delete stopped" : "Deleting" };
+    default:
+      return undefined;
+  }
 }
