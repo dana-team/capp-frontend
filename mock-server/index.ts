@@ -10,7 +10,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { BoundResourceKind } from '../src/types/bound';
-import type { CappRequest, MigrateRequest, RolloutActionRequest, RolloutStrategy } from '../src/types/capp';
+import type { CappRequest, EnvFromSource, MigrateRequest, RolloutActionRequest, RolloutStrategy } from '../src/types/capp';
 import { RESERVED_CONTAINER_PORTS } from '../src/types/capp';
 import type { ConfigMapRequest, ConfigMapUpdateRequest } from '../src/types/configmap';
 import type { SecretRequest, SecretUpdateRequest } from '../src/types/secret';
@@ -226,6 +226,22 @@ function checkCapp(res: ServerResponse, req: Body, requireName: boolean): boolea
         return false;
       }
       seen.add(n);
+    }
+  }
+  // Mirrors capp-backend's EnvFromToK8s.
+  for (const [i, s] of ((req.envFrom ?? []) as EnvFromSource[]).entries()) {
+    if (!s.configMapRef === !s.secretRef) {
+      badRequest(res, `envFrom[${i}]: must set exactly one of configMapRef or secretRef`);
+      return false;
+    }
+    if (s.prefix && !/^[ -<>-~]+$/.test(s.prefix)) {
+      badRequest(res, `envFrom[${i}]: invalid prefix "${s.prefix}"`);
+      return false;
+    }
+    const name = (s.secretRef ?? s.configMapRef)?.name ?? '';
+    if (name.length > 253 || !DNS_1123_SUBDOMAIN.test(name)) {
+      badRequest(res, `envFrom[${i}]: invalid ${s.secretRef ? 'secretRef' : 'configMapRef'} name "${name}"`);
+      return false;
     }
   }
   // Mirrors capp-backend's validateContainerPort.

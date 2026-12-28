@@ -20,8 +20,9 @@ import { RouteSection } from "./sections/RouteSection";
 import { RolloutSection } from "./sections/RolloutSection";
 import { LogSection } from "./sections/LogSection";
 import { VolumesSection } from "./sections/VolumesSection";
-import { buildCappResource, cappToYaml, rolloutFormValues, scalesToZero } from "@/utils/cappBuilder";
-import { ScaleMetric, CappState, CappSize, RolloutStrategy, ROLLOUT_ON_BOUND_CHANGE_ANNOTATION, RESERVED_CONTAINER_PORTS } from "@/types/capp";
+import { buildCappResource, cappToYaml, envFromFormValues, rolloutFormValues, scalesToZero } from "@/utils/cappBuilder";
+import { ScaleMetric, CappState, CappSize, EnvFromSource, RolloutStrategy, ROLLOUT_ON_BOUND_CHANGE_ANNOTATION, RESERVED_CONTAINER_PORTS } from "@/types/capp";
+import type { BoundResourceKind } from "@/types/bound";
 import { DURATION_RE } from "@/utils/rollout";
 import { CappYamlEditor } from "./CappYamlEditor";
 import { useSizes } from "@/hooks/useCapps";
@@ -43,6 +44,13 @@ export interface EnvVarFormEntry {
   value: string;       // used when source === 'literal'
   refName: string;     // secret or configmap name
   refKey: string;      // key within that secret/configmap
+}
+
+/** A ConfigMap or Secret whose keys all become env vars. */
+export interface EnvFromFormEntry {
+  kind: BoundResourceKind;
+  name: string;
+  prefix: string;
 }
 
 export interface SecretVolumeFormValue {
@@ -99,6 +107,7 @@ export interface CappFormValues {
   /** Roll out when a Secret or ConfigMap this Capp uses is updated. */
   reloadOnBoundResourceChange: boolean;
   envVars: EnvVarFormEntry[];
+  envFrom: EnvFromFormEntry[];
   hostname: string;
   tlsEnabled?: boolean;
   routeTimeoutSeconds?: number;
@@ -175,6 +184,12 @@ const schema = z.object({
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Select a key', path: ['refKey'] });
       }
     }
+  })).default([]),
+  envFrom: z.array(z.object({
+    kind: z.enum(['configmap', 'secret']),
+    name: z.string().min(1, 'Select a resource'),
+    // Kubernetes' relaxed env var name rule, which the backend applies too.
+    prefix: z.string().regex(/^[ -<>-~]*$/, 'Use printable ASCII characters except "="'),
   })).default([]),
   hostname: z.string().optional(),
   tlsEnabled: z.boolean().optional(),
@@ -311,6 +326,7 @@ const defaultValues: CappFormValues = {
   imagePullSecrets: [],
   reloadOnBoundResourceChange: false,
   envVars: [],
+  envFrom: [],
   hostname: "",
   tlsEnabled: undefined,
   routeTimeoutSeconds: undefined,
@@ -348,7 +364,7 @@ export type Tab = "form" | "yaml";
 // Form sections shown in the section index, and the fields that belong to each.
 const SECTION_FIELDS: Record<string, string[]> = {
   name: ["name", "state", "reloadOnBoundResourceChange"],
-  configuration: ["image", "imageMode", "imageRepository", "imageCredentialsSecretRef", "imageTag", "imageSemver", "imageSemverPrefix", "imagePullSecrets", "containerName", "containerPort", "sizingMode", "size", "cpuRequest", "cpuLimit", "memoryRequest", "memoryLimit", "envVars"],
+  configuration: ["image", "imageMode", "imageRepository", "imageCredentialsSecretRef", "imageTag", "imageSemver", "imageSemverPrefix", "imagePullSecrets", "containerName", "containerPort", "sizingMode", "size", "cpuRequest", "cpuLimit", "memoryRequest", "memoryLimit", "envVars", "envFrom"],
   scale: ["scaleMetric", "minReplicas", "maxReplicas", "activationScale", "scaleDelaySeconds"],
   route: ["hostname", "tlsEnabled", "routeTimeoutSeconds"],
   rollout: ["rolloutStages", "rolloutAutoRollback", "rolloutProgressDeadline"],
@@ -569,6 +585,7 @@ export const CappForm: React.FC<CappFormProps> = ({
               }
               return { name: e.name, source: 'literal', value: e.value ?? '', refName: '', refKey: '' };
             }),
+            envFrom: envFromFormValues(container.envFrom as EnvFromSource[] | null | undefined),
             hostname: (route?.hostname as string) ?? "",
             tlsEnabled: route?.tlsEnabled as boolean | undefined,
             routeTimeoutSeconds: route?.routeTimeoutSeconds as

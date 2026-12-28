@@ -1,6 +1,6 @@
 import yaml from 'js-yaml';
-import { CappRequest, CappResponse, LegacyCapp, LegacyCappSpec, ScaleMetric, CappState, CappSize, ResourceSpec, ResourceQuantities, RolloutStrategy, ROLLOUT_ON_BOUND_CHANGE_ANNOTATION } from '@/types/capp';
-import { CappFormValues } from '@/components/capps/CappForm';
+import { CappRequest, CappResponse, LegacyCapp, LegacyCappSpec, ScaleMetric, CappState, CappSize, ResourceSpec, ResourceQuantities, EnvFromSource, RolloutStrategy, ROLLOUT_ON_BOUND_CHANGE_ANNOTATION } from '@/types/capp';
+import type { CappFormValues, EnvFromFormEntry } from '@/components/capps/CappForm';
 import { shortDuration } from '@/utils/rollout';
 
 /** Undefined when no stages are set, which keeps any strategy the Capp already has. */
@@ -24,6 +24,22 @@ export function rolloutFormValues(
     rolloutAutoRollback: strategy?.autoRollback ?? false,
     rolloutProgressDeadline: shortDuration(strategy?.progressDeadline),
   };
+}
+
+function buildEnvFrom(entries: EnvFromFormEntry[]): EnvFromSource[] {
+  return entries.map(({ kind, name, prefix }) => ({
+    ...(prefix ? { prefix } : {}),
+    ...(kind === 'secret' ? { secretRef: { name } } : { configMapRef: { name } }),
+  }));
+}
+
+/** Tolerates half-typed sources, because the YAML tab parses on every keystroke. */
+export function envFromFormValues(sources: Array<EnvFromSource | null> | null | undefined): EnvFromFormEntry[] {
+  return (sources ?? []).map((s) => ({
+    kind: s?.secretRef !== undefined ? 'secret' : 'configmap',
+    name: (s?.secretRef ?? s?.configMapRef)?.name ?? '',
+    prefix: s?.prefix ?? '',
+  }));
 }
 
 // ── Backend request builder ────────────────────────────────────────────────
@@ -83,6 +99,9 @@ export function buildCappRequest(namespace: string, values: CappFormValues): Cap
       return { name: ev.name, value: ev.value ?? '' };
     });
   }
+
+  // Always sent: omitting it on update keeps the current sources, so only [] removes the last one.
+  req.envFrom = buildEnvFrom(values.envFrom);
 
   const rolloutStrategy = buildRolloutStrategy(values);
   const hasRoute = values.hostname || values.tlsEnabled !== undefined || values.routeTimeoutSeconds !== undefined || rolloutStrategy;
@@ -204,6 +223,7 @@ export function cappToFormValues(capp: CappResponse): CappFormValues {
       }
       return { name: e.name, source: 'literal' as const, value: e.value ?? '', refName: '', refKey: '' };
     }),
+    envFrom: envFromFormValues(capp.envFrom),
     hostname: capp.routeSpec?.hostname ?? '',
     tlsEnabled: capp.routeSpec?.tlsEnabled,
     routeTimeoutSeconds: capp.routeSpec?.routeTimeoutSeconds ?? undefined,
@@ -278,6 +298,7 @@ export function buildCappResource(namespace: string, values: CappFormValues): Le
                   return { name: ev.name, value: ev.value ?? '' };
                 }) }
                 : {}),
+              ...(values.envFrom.length > 0 ? { envFrom: buildEnvFrom(values.envFrom) } : {}),
               ...(values.volumeMounts.length > 0
                 ? { volumeMounts: values.volumeMounts.map((v) => ({ name: v.volumeName, mountPath: v.mountPath })) }
                 : {}),
@@ -409,6 +430,7 @@ export function yamlToCappFormValues(yamlStr: string): CappFormValues {
       }
       return { name: e.name, source: 'literal' as const, value: e.value ?? '', refName: '', refKey: '' };
     }),
+    envFrom: envFromFormValues(container.envFrom),
     hostname: capp.spec.routeSpec?.hostname ?? '',
     tlsEnabled: capp.spec.routeSpec?.tlsEnabled,
     routeTimeoutSeconds: capp.spec.routeSpec?.routeTimeoutSeconds,

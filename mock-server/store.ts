@@ -128,13 +128,17 @@ function nonEmpty(...vals: Array<string | undefined>): string[] {
   return vals.filter((v): v is string => !!v);
 }
 
-/** Names of secrets / configmaps a capp refers to (env refs, volumes, log secret, image pull secrets). */
+/** Names of secrets / configmaps a capp refers to (env refs, envFrom, volumes, log secret, image pull secrets). */
 export function referencedObjects(capp: CappResponse): { secrets: string[]; configMaps: string[] } {
   const secrets = new Set<string>();
   const configMaps = new Set<string>();
   for (const e of capp.env ?? []) {
     if (e.valueFrom?.secretKeyRef) secrets.add(e.valueFrom.secretKeyRef.name);
     if (e.valueFrom?.configMapKeyRef) configMaps.add(e.valueFrom.configMapKeyRef.name);
+  }
+  for (const s of capp.envFrom ?? []) {
+    if (s.secretRef) secrets.add(s.secretRef.name);
+    if (s.configMapRef) configMaps.add(s.configMapRef.name);
   }
   for (const v of capp.secretVolumes ?? []) secrets.add(v.secretName);
   for (const v of capp.configMapVolumes ?? []) configMaps.add(v.configMapName);
@@ -377,13 +381,16 @@ export class MockStore {
 
   private buildCapp(ns: string, req: CappRequest, prev?: CappResponse): CappResponse {
     const now = new Date().toISOString();
-    const { customResources, name, namespace: _ns, labels, ...rest } = req;
+    const { customResources, name, namespace: _ns, labels, envFrom: _ef, ...rest } = req;
     const resources = customResources ?? (req.size ? SIZES[req.size] : undefined);
     const state = req.state ?? 'enabled';
     // Like the backend, an omitted port keeps the current one.
     const containerPort = req.containerPort ?? prev?.containerPort;
+    // The same goes for omitted envFrom sources; an empty list clears them.
+    const envFrom = req.envFrom ?? prev?.envFrom;
     const capp: CappResponse = {
       ...rest,
+      ...(envFrom?.length ? { envFrom } : {}),
       ...(containerPort !== undefined ? { containerPort } : {}),
       name,
       namespace: ns,

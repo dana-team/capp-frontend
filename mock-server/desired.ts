@@ -131,6 +131,7 @@ function cappSpec(c: BareCappResponse): Tree {
                 image: c.image,
                 ports: c.containerPort === undefined ? undefined : [{ containerPort: c.containerPort }],
                 env: c.env?.map(omitEmpty),
+                envFrom: c.envFrom?.map(omitEmpty),
                 volumeMounts: [...(c.volumeMounts ?? []), ...secretVolumes, ...configMapVolumes].map((v) => ({
                   name: v.name,
                   mountPath: v.mountPath,

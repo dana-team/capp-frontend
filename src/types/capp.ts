@@ -27,6 +27,14 @@ export interface EnvVar {
   };
 }
 
+/** Injects every key of a ConfigMap or Secret as an env var. Exactly one ref is set. */
+export interface EnvFromSource {
+  /** Put in front of every key. */
+  prefix?: string;
+  configMapRef?: { name: string };
+  secretRef?: { name: string };
+}
+
 export interface VolumeMount {
   name: string;
   mountPath: string;
@@ -150,6 +158,8 @@ export interface CappRequest {
   size?: CappSize;
   customResources?: ResourceSpec;
   env?: EnvVar[];
+  /** Unlike the other lists, omitting it on update keeps the current sources; [] clears them. */
+  envFrom?: EnvFromSource[];
   volumeMounts?: VolumeMount[];
   routeSpec?: RouteSpec;
   logSpec?: LogSpec;
@@ -229,6 +239,7 @@ export interface BareCappResponse {
   size?: CappSize;
   resources?: ResourceSpec;
   env?: EnvVar[];
+  envFrom?: EnvFromSource[];
   volumeMounts?: VolumeMount[];
   routeSpec?: RouteSpec;
   logSpec?: LogSpec;
@@ -359,6 +370,7 @@ export interface LegacyCappSpec {
           image: string;
           ports?: Array<{ containerPort: number; name?: string }>;
           env?: EnvVar[];
+          envFrom?: EnvFromSource[];
           volumeMounts?: VolumeMount[];
           resources?: ResourceSpec;
         }>;

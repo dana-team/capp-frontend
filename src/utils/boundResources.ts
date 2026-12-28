@@ -32,6 +32,10 @@ export function cappBoundResources(capp: BareCappResponse): BoundRef[] {
     add('secret', e.valueFrom?.secretKeyRef?.name, 'env', true);
     add('configmap', e.valueFrom?.configMapKeyRef?.name, 'env', true);
   });
+  capp.envFrom?.forEach((s) => {
+    add('secret', s.secretRef?.name, 'env', true);
+    add('configmap', s.configMapRef?.name, 'env', true);
+  });
   capp.secretVolumes?.forEach((v) => add('secret', v.secretName, 'volume', true));
   capp.configMapVolumes?.forEach((v) => add('configmap', v.configMapName, 'volume', true));
   capp.imagePullSecrets?.forEach((s) => add('secret', s, 'image pull', true));

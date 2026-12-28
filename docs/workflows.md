@@ -44,7 +44,7 @@ The sidebar is always visible on the left side of the screen.
 4. Fill in the form sections. Each section is a collapsible panel - click the header to expand or collapse it:
 
    - **Details** - Choose a **Scale Metric** (how your app scales automatically) and set the **State** to **Enabled** or **Disabled**.
-   - **Configuration** - Enter the **Container Image** (required). Optionally set a **Container Name** and add **Environment Variables** as key/value pairs.
+   - **Configuration** - Enter the **Container Image** (required). Optionally set a **Container Name** and add **Environment Variables** as key/value pairs. To turn every key of a ConfigMap or Secret into an environment variable, click **Add ConfigMap or Secret**, and set a **Prefix** if you want text in front of each key.
    - **Route** - Set a **Hostname** if your app needs to be reachable via a URL. Choose whether **TLS** is enabled or disabled, and optionally set a **Route Timeout** in seconds.
    - **Logging** - If your app needs log forwarding, select a **Log Type** (Elasticsearch or Elasticsearch Data Stream), then fill in the **Host**, **Index** (for classic Elasticsearch), **User**, and **Password Secret Name**.
    - **Volumes** - Click **Add NFS Volume** to attach network storage. For each volume, provide a **Name**, **NFS Server** address, **Path**, and **Capacity**.
@@ -69,7 +69,7 @@ The sidebar is always visible on the left side of the screen.
 2. Click on the name of any Capp in the list (or use the search bar to find it).
 3. The detail page shows:
    - **Overview** - Created date, scale metric, hostname (clickable link if configured), TLS status, log host, and site link.
-   - **Container** - The container image (with a copy button), environment variables, and volume mounts.
+   - **Container** - The container image (with a copy button), environment variables, the ConfigMaps and Secrets that supply more of them, and volume mounts.
    - **Status Conditions** - Health checks reported by the system. Each condition shows a type (e.g. "Ready"), a status (**True**, **False**, or **Unknown**), a reason, and when it was last updated.
    - **NFS Volumes** - If configured, shows each volume's name, server, path, and capacity.
 4. Use the **Edit** button to modify the Capp, or the **Delete** button to remove it.
