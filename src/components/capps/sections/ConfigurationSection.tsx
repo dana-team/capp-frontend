@@ -5,12 +5,13 @@ import { Plus, Trash } from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SectionAccordion } from './SectionAccordion';
-import { CappFormValues, EnvVarFormEntry, EnvVarSource, SizingMode } from '../CappForm';
+import { CappFormValues, EnvFromFormEntry, EnvVarFormEntry, EnvVarSource, SizingMode } from '../CappForm';
 import { useSecrets } from '@/hooks/useSecrets';
 import { useConfigmaps } from '@/hooks/useConfigmaps';
 import { useSizes } from '@/hooks/useCapps';
 import type { SecretResponse } from '@/types/secret';
 import type { ConfigMapResponse } from '@/types/configmap';
+import { BOUND_KIND_LABEL, type BoundResourceKind } from '@/types/bound';
 import { DOCKER_CONFIG_JSON_TYPE } from '@/utils/dockerConfig';
 import { DEFAULT_CONTAINER_PORT } from '@/types/capp';
 import { cn } from '@/lib/utils';
@@ -350,6 +351,99 @@ const EnvVarRow: React.FC<{
   );
 };
 
+const EnvFromRow: React.FC<{
+  index: number;
+  control: Control<CappFormValues>;
+  /** Undefined until loaded, so a reference is not called missing too early. */
+  secrets?: SecretResponse[];
+  configMaps?: ConfigMapResponse[];
+  namespace: string;
+  nameError?: string;
+  prefixError?: string;
+  onKindChange: (kind: BoundResourceKind) => void;
+  onRemove: () => void;
+}> = ({ index, control, secrets, configMaps, namespace, nameError, prefixError, onKindChange, onRemove }) => {
+  const { kind, name, prefix } = useWatch({ control, name: `envFrom.${index}` });
+  const label = BOUND_KIND_LABEL[kind];
+  const resources: Array<SecretResponse | ConfigMapResponse> | undefined = kind === 'secret' ? secrets : configMaps;
+  const selected = resources?.find((r) => r.name === name);
+  const missing = Boolean(name && resources && !selected);
+  const keys = Object.keys(selected?.data ?? {});
+  const id = `env-from-${index}`;
+
+  return (
+    <div className="rounded-lg border border-border bg-background/40 p-3 space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-text-muted">Source {index + 1}</span>
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Remove source ${index + 1}`}
+          className="flex h-6 w-6 items-center justify-center rounded text-text-muted hover:bg-danger/10 hover:text-danger transition-colors"
+        >
+          <Trash size={12} />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-kind`} className="text-sm font-medium text-text-secondary">Kind</label>
+          <Select value={kind} onValueChange={(v) => onKindChange(v as BoundResourceKind)}>
+            <SelectTrigger id={`${id}-kind`} className="w-full bg-card border-border">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="configmap">{BOUND_KIND_LABEL.configmap}</SelectItem>
+              <SelectItem value="secret">{BOUND_KIND_LABEL.secret}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <Controller
+          name={`envFrom.${index}.name`}
+          control={control}
+          render={({ field }) => (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={`${id}-name`} className="text-sm font-medium text-text-secondary">{label}</label>
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger id={`${id}-name`} className={cn('w-full bg-card border-border', (nameError || missing) && 'border-danger')}>
+                  <SelectValue placeholder={`Select ${label}`} />
+                </SelectTrigger>
+                <SelectContent>
+                  {resources?.map((r) => (
+                    <SelectItem key={r.name} value={r.name}>{r.name}</SelectItem>
+                  ))}
+                  {name && !selected && (
+                    <SelectItem value={name}>{name}{missing ? ' (not found)' : ''}</SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+              {nameError && <p className="text-xs text-danger">{nameError}</p>}
+            </div>
+          )}
+        />
+        <Controller
+          name={`envFrom.${index}.prefix`}
+          control={control}
+          render={({ field }) => (
+            <Input id={`${id}-prefix`} label="Prefix (optional)" className="font-mono" placeholder="DB_" error={prefixError} {...field} />
+          )}
+        />
+      </div>
+
+      {missing && (
+        <p className="text-xs text-danger">No {label} named "{name}" in {namespace}. Pods may not start without it.</p>
+      )}
+      {selected && (
+        <p className="break-all text-xs text-text-muted">
+          {keys.length === 0
+            ? `This ${label} has no keys.`
+            : <>Adds {keys.length} {keys.length === 1 ? 'variable' : 'variables'}: <span className="font-mono">{keys.map((k) => prefix + k).join(', ')}</span></>}
+        </p>
+      )}
+    </div>
+  );
+};
+
 export const ConfigurationSection: React.FC<ConfigurationSectionProps> = ({
   control,
   errors,
@@ -359,12 +453,15 @@ export const ConfigurationSection: React.FC<ConfigurationSectionProps> = ({
   setValue,
 }) => {
   const envVars = watch('envVars') as EnvVarFormEntry[];
+  const envFrom = watch('envFrom');
 
   const { data: secrets = [], isSuccess: secretsLoaded } = useSecrets(namespace);
-  const { data: configMaps = [] } = useConfigmaps(namespace);
+  const { data: configMaps = [], isSuccess: configMapsLoaded } = useConfigmaps(namespace);
 
   const addEnvVar = () => setValue('envVars', [...envVars, emptyEnvVar()]);
   const removeEnvVar = (i: number) => setValue('envVars', envVars.filter((_, idx) => idx !== i));
+
+  const setEnvFrom = (entries: EnvFromFormEntry[]) => setValue('envFrom', entries);
 
   return (
     <SectionAccordion value="configuration" title="Configuration">
@@ -465,6 +562,35 @@ export const ConfigurationSection: React.FC<ConfigurationSectionProps> = ({
           >
             <Plus size={14} />
             Add env var
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-medium text-text-secondary">Environment from ConfigMaps and Secrets</span>
+          <p className="text-xs text-text-muted">
+            Adds every key as an environment variable. If a name repeats, the last source wins, and the variables above win over all sources.
+          </p>
+          {envFrom.map((_, index) => (
+            <EnvFromRow
+              key={index}
+              index={index}
+              control={control}
+              secrets={secretsLoaded ? secrets : undefined}
+              configMaps={configMapsLoaded ? configMaps : undefined}
+              namespace={namespace}
+              nameError={errors.envFrom?.[index]?.name?.message}
+              prefixError={errors.envFrom?.[index]?.prefix?.message}
+              onKindChange={(kind) => setEnvFrom(envFrom.map((e, i) => (i === index ? { ...e, kind, name: '' } : e)))}
+              onRemove={() => setEnvFrom(envFrom.filter((_, i) => i !== index))}
+            />
+          ))}
+          <button
+            type="button"
+            onClick={() => setEnvFrom([...envFrom, { kind: 'configmap', name: '', prefix: '' }])}
+            className="flex items-center gap-2 text-sm text-text-muted hover:text-text transition-colors w-fit"
+          >
+            <Plus size={14} />
+            Add ConfigMap or Secret
           </button>
         </div>
       </div>

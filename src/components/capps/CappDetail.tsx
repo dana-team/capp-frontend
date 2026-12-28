@@ -21,6 +21,7 @@ import { RolloutStrip } from './rollout/RolloutStrip'
 import { RolloutStrategySection } from './rollout/RolloutStrategySection'
 import { BoundResourcesSection } from './BoundResourcesSection'
 import { CappResponse, DEFAULT_CONTAINER_PORT } from '@/types/capp'
+import { BOUND_KIND_LABEL } from '@/types/bound'
 import { relativeTime, formatTimestamp } from '@/utils/time'
 import { SizeBadge } from '@/components/ui/SizeBadge'
 import { cn } from '@/lib/utils'
@@ -29,7 +30,7 @@ import { StatTile, toneDot } from '@/components/layout/StatTile'
 import { DetailHeader, SectionSheet, DataTable, rowCls } from '@/components/layout/DetailParts'
 import { DocumentationLink } from '@/components/layout/DocumentationLink'
 import { cappHealth, HEALTH_LABEL, HEALTH_TEXT, HEALTH_TONE } from '@/utils/cappHealth'
-import { scalesToZero } from '@/utils/cappBuilder'
+import { envFromFormValues, scalesToZero } from '@/utils/cappBuilder'
 import { StudioAppLink } from '@/components/studio/StudioAppLink'
 
 interface CappDetailProps {
@@ -260,6 +261,27 @@ export const CappDetail: React.FC<CappDetailProps> = ({
                   <tr key={i} className={rowCls}>
                     <td className="max-w-[40%] break-all px-3 py-2 align-top font-mono text-sm text-text">{env.name}</td>
                     <td className="break-all px-3 py-2 font-mono text-sm text-text-secondary">{env.value}</td>
+                  </tr>
+                ))}
+              </DataTable>
+            </div>
+          )}
+
+          {capp.envFrom && capp.envFrom.length > 0 && (
+            <div>
+              <p className="mb-2 text-xs text-text-muted">
+                Environment from ConfigMaps and Secrets ({capp.envFrom.length})
+              </p>
+              <DataTable head={['Kind', 'Name', 'Prefix']}>
+                {envFromFormValues(capp.envFrom).map(({ kind, name, prefix }, i) => (
+                  <tr key={i} className={rowCls}>
+                    <td className="px-3 py-2 text-sm text-text-secondary">{BOUND_KIND_LABEL[kind]}</td>
+                    <td className="break-all px-3 py-2">
+                      <Link to={`/${kind}s/${namespace}/${name}`} className="font-mono text-sm text-primary hover:underline">
+                        {name}
+                      </Link>
+                    </td>
+                    <td className="break-all px-3 py-2 font-mono text-sm text-text-secondary">{prefix || '—'}</td>
                   </tr>
                 ))}
               </DataTable>

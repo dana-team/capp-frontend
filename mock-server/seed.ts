@@ -258,6 +258,11 @@ function genCapp(
     capp.configMapVolumes = [{ name: `config-${m.name}`.slice(0, 50), configMapName: m.name, mountPath: `/etc/config/${m.name}` }];
   }
 
+  if (objs.configMaps.length && faker.datatype.boolean({ probability: 0.4 })) {
+    capp.envFrom = [{ configMapRef: { name: faker.helpers.arrayElement(objs.configMaps).name } }];
+    if (objs.secrets.length) capp.envFrom.push({ prefix: 'DB_', secretRef: { name: faker.helpers.arrayElement(objs.secrets).name } });
+  }
+
   if (objs.pullSecrets.length && faker.datatype.boolean({ probability: 0.5 })) {
     capp.imagePullSecrets = [faker.helpers.arrayElement(objs.pullSecrets).name];
   }
