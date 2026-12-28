@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, expect, test, vi } from 'vitest'
 import { ImageBuildForm } from '@/pages/ImageBuildForm'
@@ -82,4 +82,47 @@ test('invalidates the scoped ImageBuild list after creating a build', async () =
   expect(client.getQueryCache().find({ queryKey: listKey })?.state.isInvalidated).toBe(true)
   expect(client.getQueryCache().find({ queryKey: ['imagebuilds', getBackendUrl(), 'cluster', 'other'] })?.state.isInvalidated).toBeUndefined()
   client.clear()
+})
+
+test('preserves a configured webhook secret and its custom key on edit', async () => {
+  const withWebhook = { ...build, spec: { ...spec, rebuild: undefined, onPush: undefined, gitWebhook: { secretName: 'hook', secretKey: 'custom-key' } } }
+  const fetchMock = vi.fn(async () => Response.json(withWebhook))
+  vi.stubGlobal('fetch', fetchMock)
+  show(true, withWebhook)
+  expect(screen.queryByLabelText('Git webhook Secret')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Save configuration' }))
+  await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+  const options = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1]
+  expect(JSON.parse(options.body as string).spec.gitWebhook).toEqual({ secretName: 'hook', secretKey: 'custom-key' })
+})
+
+test('creates and selects a Git secret from the source dropdown', async () => {
+  const fetchMock = vi.fn(async () => Response.json({ name: 'git-auth' }))
+  vi.stubGlobal('fetch', fetchMock)
+  show()
+  fireEvent.change(screen.getByLabelText('Source Secret'), { target: { value: '__create_secret__' } })
+  fireEvent.change(screen.getByLabelText(/^Secret name/), { target: { value: 'git-auth' } })
+  fireEvent.change(screen.getByLabelText(/^Username/), { target: { value: 'user' } })
+  fireEvent.change(screen.getByLabelText(/^Password or token/), { target: { value: 'token' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create Secret' }))
+  await waitFor(() => expect((screen.getByLabelText('Source Secret') as HTMLSelectElement).value).toBe('git-auth'))
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+})
+
+test('keeps the secret dialog open while creation is pending', async () => {
+  let resolveRequest!: (response: Response) => void
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => { resolveRequest = resolve })))
+  show()
+  fireEvent.change(screen.getByLabelText('Source Secret'), { target: { value: '__create_secret__' } })
+  fireEvent.change(screen.getByLabelText(/^Secret name/), { target: { value: 'git-auth' } })
+  fireEvent.change(screen.getByLabelText(/^Username/), { target: { value: 'user' } })
+  fireEvent.change(screen.getByLabelText(/^Password or token/), { target: { value: 'token' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create Secret' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.getByRole('dialog')).toBeTruthy()
+  await act(async () => resolveRequest(Response.json({ name: 'git-auth', warnings: [{ code: 'BACKUP', message: 'Backup unavailable' }] })))
+  expect(await screen.findByText('Backup unavailable')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+  expect((screen.getByLabelText('Source Secret') as HTMLSelectElement).value).toBe('git-auth')
 })

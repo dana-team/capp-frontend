@@ -46,7 +46,7 @@ export const SecretDetail: React.FC<SecretDetailProps> = ({ secret, onDelete, is
             <StudioAppLink namespace={namespace} labels={secret.labels} />
             {secret.type && (
               <Badge variant="outline" title={secret.type}>
-                {isImagePull ? 'Image pull secret' : secret.type}
+                {isImagePull ? 'Registry credentials' : secret.type}
               </Badge>
             )}
             {secret.uid && (
@@ -80,7 +80,7 @@ export const SecretDetail: React.FC<SecretDetailProps> = ({ secret, onDelete, is
       <StatBand className={registry ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}>
         <StatTile index={0} label="Type">
           <div className="mt-3 truncate font-mono text-sm text-text" title={secret.type}>
-            {isImagePull ? 'Image pull secret' : (secret.type ?? 'Opaque')}
+            {isImagePull ? 'Registry credentials' : (secret.type ?? 'Opaque')}
           </div>
         </StatTile>
         <StatTile index={1} label="Keys" value={entries.length} />

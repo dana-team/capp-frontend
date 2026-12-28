@@ -88,15 +88,16 @@ function ImageBuildConfiguration({ spec, webhookUrl }: { spec: Record<string, un
   const git = record(source.git)
   const buildFile = record(spec.buildFile)
   const output = record(spec.output)
-  const known = new Set(['source', 'buildFile', 'output', 'rebuild', 'onPush'])
+  const known = new Set(['source', 'buildFile', 'output', 'rebuild', 'onPush', 'gitWebhook'])
   const extras = Object.fromEntries(Object.entries(spec).filter(([key]) => !known.has(key)))
   const rebuild = record(spec.rebuild)
   const onPush = record(spec.onPush)
+  const gitWebhook = record(spec.gitWebhook)
   return <div className="space-y-5">
     <ConfigGroup title="Source" fields={[["Type", source.type], ["Repository URL", git.url], ["Revision", git.revision], ["Context directory", source.contextDir], ["Clone Secret", git.cloneSecret]]} />
     <ConfigGroup title="Build method" fields={[["Mode", buildFile.mode === 'Present' ? 'Use a build file (Containerfile or Dockerfile)' : buildFile.mode === 'Absent' ? 'Build from source code' : buildFile.mode]]} />
     <ConfigGroup title="Output" fields={[["Image repository", output.image], ["Push Secret", output.pushSecret]]} />
-    <ConfigGroup title="Build triggers" fields={[["Rebuild mode", rebuild.mode], ["Git webhook URL", webhookUrl, true], ["Operator webhook Secret", onPush.webhookSecretName], ["Operator webhook Secret key", onPush.webhookSecretKey]]} />
+    <ConfigGroup title="Build triggers" fields={[["Rebuild mode", rebuild.mode], ["Git webhook URL", webhookUrl, true], ["Git webhook Secret", gitWebhook.secretName], ["Git webhook Secret key", gitWebhook.secretKey], ["Operator webhook Secret", onPush.webhookSecretName], ["Operator webhook Secret key", onPush.webhookSecretKey]]} />
     <p className="text-xs text-text-muted">Use this URL to configure an external webhook that triggers a build. The payload must include a <code>tag</code> field.</p>
     <ConfigGroup title="Other settings" fields={Object.entries(extras)} />
   </div>
