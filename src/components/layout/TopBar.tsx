@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { m } from 'motion/react'
 import {
-  SignOutIcon, ShippingContainerIcon, HammerIcon,
+  SignOutIcon, ShippingContainerIcon, HammerIcon, DownloadSimpleIcon,
   BookOpenTextIcon, KeyIcon,
   GearSixIcon, DotsThreeIcon, LightningIcon, MagicWandIcon,
 } from '@phosphor-icons/react'
@@ -26,6 +26,7 @@ import { NamespaceSettingsDialog } from '@/components/namespace/NamespaceSetting
 import { DeletedNamespacesDialog } from '@/components/namespace/DeletedNamespacesDialog'
 import packageJson from '../../../package.json'
 import { backendFetch } from '@/api/client'
+import { CliDownloadsDialog } from './CliDownloadsDialog'
 
 type VersionResponse = { version?: string }
 
@@ -138,6 +139,8 @@ export const TopBar: React.FC = () => {
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false)
   const [deletedDialogOpen, setDeletedDialogOpen] = useState(false)
   const [backendVersion, setBackendVersion] = useState<string>()
+  const [cliDialogOpen, setCliDialogOpen] = useState(false)
+  const moreButtonRef = useRef<HTMLButtonElement>(null)
 
   const wide = useWide()
   const more = usePanel()
@@ -327,6 +330,7 @@ export const TopBar: React.FC = () => {
         <div ref={more.ref} className="relative">
           <button
             type="button"
+            ref={moreButtonRef}
             onClick={() => more.setOpen((o) => !o)}
             aria-label="More"
             aria-expanded={more.open}
@@ -353,6 +357,14 @@ export const TopBar: React.FC = () => {
                 </div>
               )}
               <div className="border-t border-border-subtle" />
+              <button
+                type="button"
+                onClick={() => { more.setOpen(false); setCliDialogOpen(true) }}
+                className="flex w-full items-center gap-1.5 text-xs text-text-muted transition-colors duration-150 hover:text-primary"
+              >
+                <DownloadSimpleIcon size={13} />
+                Download CLI
+              </button>
               {disconnect}
               <div className="border-t border-border-subtle" />
               <div className="flex flex-col gap-1" aria-label="Versions">
@@ -384,6 +396,7 @@ export const TopBar: React.FC = () => {
         open={deletedDialogOpen}
         onOpenChange={setDeletedDialogOpen}
       />
+      <CliDownloadsDialog open={cliDialogOpen} onOpenChange={setCliDialogOpen} onCloseAutoFocus={() => moreButtonRef.current?.focus()} />
     </header>
   )
 }
