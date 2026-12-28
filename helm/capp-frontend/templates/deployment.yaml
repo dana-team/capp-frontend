@@ -37,7 +37,7 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
-          {{- if or .Values.env .Values.backendUrl .Values.gitSystemUser .Values.studioUrl }}
+          {{- if or .Values.env .Values.backendUrl .Values.gitSystemUser .Values.studioUrl .Values.documentationLinks.capps .Values.documentationLinks.functions .Values.documentationLinks.imageBuilds .Values.documentationLinks.studio }}
           env:
             {{- if .Values.backendUrl }}
             - name: BACKEND_URL
@@ -50,6 +50,22 @@ spec:
             {{- if .Values.studioUrl }}
             - name: STUDIO_URL
               value: {{ .Values.studioUrl | quote }}
+            {{- end }}
+            {{- if .Values.documentationLinks.capps }}
+            - name: CAPPS_DOCS_URL
+              value: {{ .Values.documentationLinks.capps | quote }}
+            {{- end }}
+            {{- if .Values.documentationLinks.functions }}
+            - name: FUNCTIONS_DOCS_URL
+              value: {{ .Values.documentationLinks.functions | quote }}
+            {{- end }}
+            {{- if .Values.documentationLinks.imageBuilds }}
+            - name: IMAGEBUILDS_DOCS_URL
+              value: {{ .Values.documentationLinks.imageBuilds | quote }}
+            {{- end }}
+            {{- if .Values.documentationLinks.studio }}
+            - name: STUDIO_DOCS_URL
+              value: {{ .Values.documentationLinks.studio | quote }}
             {{- end }}
             {{- if .Values.env }}
             {{- toYaml .Values.env | nindent 12 }}

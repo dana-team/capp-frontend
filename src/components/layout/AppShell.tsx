@@ -86,7 +86,7 @@ export const AppShell: React.FC = () => {
       <DriftPrompt />
       <InkLandscape variant="stage" station={stationForPath(location.pathname)} />
       <TopBar />
-      <main ref={mainRef} className="absolute inset-0 z-[1] overflow-y-auto">
+      <main ref={mainRef} className="absolute inset-0 z-[1] overflow-y-auto pb-12">
         <ScrollContainerContext.Provider value={mainRef}>
         <AnimatePresence mode="wait" initial={false}>
           <m.div

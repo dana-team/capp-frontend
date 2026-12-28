@@ -24,6 +24,10 @@ import { NamespaceQuotaBar } from './NamespaceQuotaBar'
 import { CreateNamespaceDialog } from '@/components/namespace/CreateNamespaceDialog'
 import { NamespaceSettingsDialog } from '@/components/namespace/NamespaceSettingsDialog'
 import { DeletedNamespacesDialog } from '@/components/namespace/DeletedNamespacesDialog'
+import packageJson from '../../../package.json'
+import { backendFetch } from '@/api/client'
+
+type VersionResponse = { version?: string }
 
 /** The one Functions tab also holds the Pools pages. It shows only when the backend serves cfunc. */
 const CFUNC_PATHS = ['/functions', '/pools']
@@ -133,9 +137,19 @@ export const TopBar: React.FC = () => {
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false)
   const [deletedDialogOpen, setDeletedDialogOpen] = useState(false)
+  const [backendVersion, setBackendVersion] = useState<string>()
 
   const wide = useWide()
   const more = usePanel()
+
+  useEffect(() => {
+    let active = true
+    backendFetch('/api/v1/version')
+      .then((response) => response.json() as Promise<VersionResponse>)
+      .then((body) => { if (active && body.version) setBackendVersion(body.version) })
+      .catch(() => { if (active) setBackendVersion('unavailable') })
+    return () => { active = false }
+  }, [])
 
   const canCreate = namespaces?.canCreate ?? false
   // The backend lists deleted namespaces only to users who may create namespaces.
@@ -340,6 +354,14 @@ export const TopBar: React.FC = () => {
               )}
               <div className="border-t border-border-subtle" />
               {disconnect}
+              <div className="border-t border-border-subtle" />
+              <div className="flex flex-col gap-1" aria-label="Versions">
+                <SectionLabel>Version</SectionLabel>
+                <div className="flex flex-col gap-1 text-xs text-text-muted">
+                <span className="whitespace-nowrap">UI v{packageJson.version}</span>
+                <span className="whitespace-nowrap">Backend {backendVersion ? `v${backendVersion}` : '…'}</span>
+                </div>
+              </div>
             </div>
           )}
         </div>

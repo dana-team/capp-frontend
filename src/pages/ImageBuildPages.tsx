@@ -30,6 +30,7 @@ import { CopyButton } from '@/components/ui/CopyButton'
 import { Input } from '@/components/ui/input'
 import { SimpleSelect } from '@/components/ui/select'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { DocumentationLink } from '@/components/layout/DocumentationLink'
 import { StatBand } from '@/components/layout/StatBand'
 import { StatTile } from '@/components/layout/StatTile'
 import { ImageBuildMigrateDialog } from '@/components/imagebuilds/ImageBuildMigrateDialog'
@@ -166,7 +167,7 @@ export function ImageBuildListPage() {
   const num = (value: number) => loadingTile ? '–' : value
   const share = (value: number) => builds.length ? value / builds.length : 0
   return <div className="space-y-4">
-    <PageHeader title="ImageBuilds" count={!isLoading && !error ? builds.length : undefined} badge={<BetaTag />} description={selectedNamespace ? `Namespace ${selectedNamespace}` : 'All namespaces'} actions={<Button variant="primary" onClick={() => setSearchParams({ creating: 'true' })} disabled={!cluster}><Plus size={14} />New ImageBuild</Button>} />
+    <PageHeader title="ImageBuilds" count={!isLoading && !error ? builds.length : undefined} badge={<BetaTag />} description={selectedNamespace ? `Namespace ${selectedNamespace}` : 'All namespaces'} actions={<><DocumentationLink resource="imageBuilds" /><Button variant="primary" onClick={() => setSearchParams({ creating: 'true' })} disabled={!cluster}><Plus size={14} />New ImageBuild</Button></>} />
     {result?.cluster === cluster && (!selectedNamespace || result.namespace === selectedNamespace) && <WarningBanner warnings={result.warnings} />}
     {!cluster ? <Sheet className="p-5">Select a cluster to view ImageBuilds.</Sheet> : <>
       {!isCreating && <StatBand className={allMode ? undefined : 'lg:grid-cols-4'}>
@@ -256,7 +257,7 @@ export function ImageBuildDetailPage() {
       {isLoading && <Sheet className="p-5">Loading ImageBuild…</Sheet>}
       {error && <ReadError error={error} resourceLabel="ImageBuild" stale={!!data} />}
       {data && <>
-        <DetailHeader title={data.name} meta={`${cluster} / ${namespace}`} badges={<><BetaTag /><BackupBadge drift={data.drift} /></>} actions={<><DriftActions kind="imagebuilds" namespace={namespace} name={data.name} drift={data.drift} /><Button variant="secondary" size="sm" onClick={() => setEditing(true)} disabled={!!error}>Edit configuration</Button><Button variant="secondary" size="sm" onClick={() => setMigrating(true)} disabled={!!error}>Migrate</Button><DeleteImageBuild key={`delete-imagebuild:${getBackendUrl()}/${cluster}/${namespace}/${name}`} cluster={cluster} namespace={namespace} name={name} /></>} />
+        <DetailHeader title={data.name} meta={`${cluster} / ${namespace}`} badges={<><BetaTag /><BackupBadge drift={data.drift} /></>} actions={<><DocumentationLink resource="imageBuilds" /><DriftActions kind="imagebuilds" namespace={namespace} name={data.name} drift={data.drift} /><Button variant="secondary" size="sm" onClick={() => setEditing(true)} disabled={!!error}>Edit configuration</Button><Button variant="secondary" size="sm" onClick={() => setMigrating(true)} disabled={!!error}>Migrate</Button><DeleteImageBuild key={`delete-imagebuild:${getBackendUrl()}/${cluster}/${namespace}/${name}`} cluster={cluster} namespace={namespace} name={name} /></>} />
         <ImageBuildMigrateDialog open={migrating} onOpenChange={setMigrating} cluster={cluster} namespace={namespace} name={data.name} />
         {editing ? <Sheet className="p-5"><ImageBuildForm key={`${cluster}/${namespace}/${name}`} cluster={cluster} namespace={namespace} build={data} onClose={() => setEditing(false)} /></Sheet> : <>
           <BuildRequest key={`build-request:${getBackendUrl()}/${cluster}/${namespace}/${name}`} cluster={cluster} namespace={namespace} name={name} />

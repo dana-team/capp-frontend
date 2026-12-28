@@ -3,6 +3,7 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 import { AppWindowIcon, PlusIcon } from "@phosphor-icons/react";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { DocumentationLink } from "@/components/layout/DocumentationLink";
 import { ResourceList, ResourceRow } from "@/components/layout/ResourceList";
 import { Sheet } from "@/components/layout/Sheet";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -43,11 +44,14 @@ export function StudioHomePage() {
             : "Describe an app in a chat; studio builds it, shows it running, and publishes it."
         }
         actions={
-          served && namespace ? (
-            <Button variant="primary" icon={<PlusIcon weight="bold" />} onClick={() => setCreating(true)}>
-              New app
-            </Button>
-          ) : undefined
+          <>
+            <DocumentationLink resource="studio" />
+            {served && namespace && (
+              <Button variant="primary" icon={<PlusIcon weight="bold" />} onClick={() => setCreating(true)}>
+                New app
+              </Button>
+            )}
+          </>
         }
       />
       {clusters.error ? (

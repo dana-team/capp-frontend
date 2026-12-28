@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { WarningBanner } from "@/components/capps/WarningBanner";
 import { BatchMigrateDialog } from "@/components/capps/BatchMigrateDialog";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { DocumentationLink } from "@/components/layout/DocumentationLink";
 import { Sheet } from "@/components/layout/Sheet";
 import { StatBand } from "@/components/layout/StatBand";
 import { StatTile } from "@/components/layout/StatTile";
@@ -240,12 +241,13 @@ export const CappListPage: React.FC = () => {
         title="Capps"
         count={capps ? totalCapps : undefined}
         description={selectedNamespace ? `Namespace ${selectedNamespace}` : "All namespaces"}
-        actions={
+        actions={<>
+          <DocumentationLink resource="capps" />
           <Button variant="primary" onClick={() => navigate("/capps/new")}>
             <Plus size={14} />
             New Capp
           </Button>
-        }
+        </>}
       />
 
       <StatBand>

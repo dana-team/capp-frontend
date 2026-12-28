@@ -139,6 +139,8 @@ In non-passthrough modes expired or unknown access tokens get 401, and `/auth/re
 [RCS Studio](https://github.com/dana-team/studio) builds apps with a coding agent and publishes them as Capps. Its UI is this console's Studio section (`src/studio/`); studio itself is an API.
 
 - **Configure** it with the studio URL: `studioUrl` in the Helm chart, which becomes the `STUDIO_URL` environment variable and `window.CAPP_STUDIO_URL` in `/config.js`. For `npm run dev`, set `VITE_STUDIO_URL`. The URL is also Studio's on/off switch: without it (the default) there is no Studio nav item, no Studio routes and no `/app-login`, so an environment can run this image with Studio off.
+
+Optional resource documentation links can be configured with Helm values `documentationLinks.capps`, `documentationLinks.functions`, `documentationLinks.imageBuilds`, and `documentationLinks.studio`. Each URL is shown as a Docs link on its resource pages when set. For local Vite development, use `VITE_CAPP_DOCS_URL`, `VITE_FUNCTION_DOCS_URL`, `VITE_IMAGEBUILDS_DOCS_URL`, and `VITE_STUDIO_DOCS_URL`.
 - Studio's `console.url` must be this console's URL: the browser calls studio directly, and studio allows only that origin (CORS).
 - Studio accepts the console's capp-backend tokens, so there is no second login. capp-backend must run in `openshift` or `ldap` mode: in `passthrough` it cannot tell studio who the user is. (The studio mock does not mind: in `passthrough` everyone is `mock-user`.) It serves the clusters listed by its `GET /api/v1/clusters`; on other clusters the section says so.
 - **Pages:** `/studio` lists the apps of the namespace selected in the top bar; `/studio/apps/:namespace/:app` shows an app and its publishes; `/studio/sessions/:id` is the editor.

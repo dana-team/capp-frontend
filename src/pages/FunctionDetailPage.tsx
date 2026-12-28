@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/CopyButton'
 import { DataTable, DetailCrumbs, DetailHeader, SectionSheet, rowCls } from '@/components/layout/DetailParts'
+import { DocumentationLink } from '@/components/layout/DocumentationLink'
 import { Sheet } from '@/components/layout/Sheet'
 import { StatBand } from '@/components/layout/StatBand'
 import { StatTile, toneDot } from '@/components/layout/StatTile'
@@ -164,6 +165,7 @@ export const FunctionDetailPage: React.FC = () => {
             }
             actions={
               <>
+                <DocumentationLink resource="functions" />
                 <Button
                   variant="secondary" size="sm" disabled={isRedeploying}
                   title="Clone the repository again and deploy the code"
