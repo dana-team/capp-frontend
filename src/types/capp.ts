@@ -1,3 +1,4 @@
+import type { NFSVersion } from '@/utils/nfsVersion';
 import type { Drift, DriftMissing } from './drift';
 import type { K8sResource } from './kubernetes';
 
@@ -118,6 +119,7 @@ export interface NFSVolume {
   server: string;
   path: string;
   capacity: string; // e.g. "10Gi"
+  nfsVersion?: NFSVersion;
 }
 
 export interface SecretVolume {
@@ -391,6 +393,7 @@ export interface LegacyCappSpec {
       server: string;
       path: string;
       capacity: { storage: string };
+      nfsVersion?: NFSVersion;
     }>;
     secretVolumes?: Array<{ name: string; secretName: string; mountPath: string }>;
     configMapVolumes?: Array<{ name: string; configMapName: string; mountPath: string }>;

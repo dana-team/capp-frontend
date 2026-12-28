@@ -244,6 +244,7 @@ function genCapp(
         server: faker.internet.ipv4(),
         path: `/exports/${dns(faker.word.noun())}`,
         capacity: `${faker.helpers.arrayElement([5, 10, 50, 100])}Gi`,
+        nfsVersion: '4',
       });
       capp.volumeMounts.push({ name: vname, mountPath: `/mnt/${vname}` });
     }
