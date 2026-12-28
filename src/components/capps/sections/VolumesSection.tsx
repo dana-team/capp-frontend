@@ -8,6 +8,7 @@ import { SectionAccordion } from './SectionAccordion';
 import { CappFormValues, NFSVolumeFormValue, SecretVolumeFormValue, ConfigMapVolumeFormValue, VolumeMountFormValue } from '../CappForm';
 import { useSecrets } from '@/hooks/useSecrets';
 import { useConfigmaps } from '@/hooks/useConfigmaps';
+import { DEFAULT_NFS_VERSION, NFS_VERSIONS } from '@/utils/nfsVersion';
 
 interface VolumesSectionProps {
   control: Control<CappFormValues>;
@@ -22,7 +23,7 @@ const capacityUnitOptions = [
   { value: 'Ti', label: 'TiB' },
 ];
 
-const emptyNfsVolume = (): NFSVolumeFormValue => ({ name: '', server: '', path: '/', capacityValue: '1', capacityUnit: 'Gi' });
+const emptyNfsVolume = (): NFSVolumeFormValue => ({ name: '', server: '', path: '/', capacityValue: '1', capacityUnit: 'Gi', nfsVersion: DEFAULT_NFS_VERSION });
 const emptySecretVolume = (): SecretVolumeFormValue => ({ volumeName: '', secretName: '', mountPath: '' });
 const emptyConfigMapVolume = (): ConfigMapVolumeFormValue => ({ volumeName: '', configMapName: '', mountPath: '' });
 const emptyVolumeMount = (): VolumeMountFormValue => ({ volumeName: '', mountPath: '' });
@@ -74,13 +75,13 @@ export const VolumesSection: React.FC<VolumesSectionProps> = ({ control, watch, 
                     <Input label="Path" placeholder="/exports/data" hint="Must start with /" value={field.value as string} onChange={field.onChange} />
                   )} />
                 </div>
-                <div className="flex gap-2 items-end">
+                <div className="flex gap-2 items-end self-start">
                   <Controller name={`nfsVolumes.${index}.capacityValue` as keyof CappFormValues} control={control} render={({ field }) => (
                     <Input label="Capacity" type="number" placeholder="1" className="w-20" value={field.value as string} onChange={field.onChange} />
                   )} />
                   <Controller name={`nfsVolumes.${index}.capacityUnit` as keyof CappFormValues} control={control} render={({ field }) => (
                     <Select value={field.value as string} onValueChange={field.onChange}>
-                      <SelectTrigger className="w-20 bg-card border-border"><SelectValue placeholder="Unit" /></SelectTrigger>
+                      <SelectTrigger className="h-9 w-20 bg-card border-border"><SelectValue placeholder="Unit" /></SelectTrigger>
                       <SelectContent>
                         {capacityUnitOptions.map((opt) => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}
                       </SelectContent>
@@ -88,6 +89,20 @@ export const VolumesSection: React.FC<VolumesSectionProps> = ({ control, watch, 
                   )} />
                 </div>
               </div>
+              <Controller name={`nfsVolumes.${index}.nfsVersion` as keyof CappFormValues} control={control} render={({ field, fieldState }) => (
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor={`nfs-version-${index}`} className="font-sans text-sm font-medium text-text-secondary">NFS Version</label>
+                  <Select value={field.value as string} onValueChange={field.onChange}>
+                    <SelectTrigger id={`nfs-version-${index}`} className="h-9 bg-card border-border sm:w-40"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {NFS_VERSIONS.map((v) => <SelectItem key={v} value={v}>NFSv{v}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  {fieldState.error
+                    ? <p className="text-xs text-danger">{fieldState.error.message}</p>
+                    : <p className="text-xs text-text-muted">Applies when the volume is first created. Changing it does not remount an existing volume.</p>}
+                </div>
+              )} />
             </div>
           ))}
           <Button type="button" variant="secondary" size="sm" onClick={addNfs} icon={<Plus size={14} />}>Add NFS Volume</Button>
@@ -109,10 +124,10 @@ export const VolumesSection: React.FC<VolumesSectionProps> = ({ control, watch, 
                   <Input label="Volume Name" placeholder="my-secret-vol" hint="K8s volume object name" value={field.value as string} onChange={field.onChange} />
                 )} />
                 <Controller name={`secretVolumes.${index}.secretName` as keyof CappFormValues} control={control} render={({ field }) => (
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-medium text-text-secondary">Secret</label>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-sans text-sm font-medium text-text-secondary">Secret</label>
                     <Select value={field.value as string} onValueChange={field.onChange}>
-                      <SelectTrigger className="bg-card border-border"><SelectValue placeholder="Select secret" /></SelectTrigger>
+                      <SelectTrigger className="h-9 bg-card border-border"><SelectValue placeholder="Select secret" /></SelectTrigger>
                       <SelectContent>
                         {secrets.map((s) => <SelectItem key={s.name} value={s.name}>{s.name}</SelectItem>)}
                       </SelectContent>
@@ -144,10 +159,10 @@ export const VolumesSection: React.FC<VolumesSectionProps> = ({ control, watch, 
                   <Input label="Volume Name" placeholder="my-cm-vol" hint="K8s volume object name" value={field.value as string} onChange={field.onChange} />
                 )} />
                 <Controller name={`configMapVolumes.${index}.configMapName` as keyof CappFormValues} control={control} render={({ field }) => (
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-medium text-text-secondary">ConfigMap</label>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-sans text-sm font-medium text-text-secondary">ConfigMap</label>
                     <Select value={field.value as string} onValueChange={field.onChange}>
-                      <SelectTrigger className="bg-card border-border"><SelectValue placeholder="Select configmap" /></SelectTrigger>
+                      <SelectTrigger className="h-9 bg-card border-border"><SelectValue placeholder="Select configmap" /></SelectTrigger>
                       <SelectContent>
                         {configMaps.map((c) => <SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>)}
                       </SelectContent>
@@ -177,10 +192,10 @@ export const VolumesSection: React.FC<VolumesSectionProps> = ({ control, watch, 
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Controller name={`volumeMounts.${index}.volumeName` as keyof CappFormValues} control={control} render={({ field }) => (
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-medium text-text-secondary">NFS Volume</label>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-sans text-sm font-medium text-text-secondary">NFS Volume</label>
                     <Select value={field.value as string} onValueChange={field.onChange}>
-                      <SelectTrigger className="bg-card border-border"><SelectValue placeholder="Select NFS volume" /></SelectTrigger>
+                      <SelectTrigger className="h-9 bg-card border-border"><SelectValue placeholder="Select NFS volume" /></SelectTrigger>
                       <SelectContent>
                         {nfsVolumes.filter((v) => v.name).map((v) => <SelectItem key={v.name} value={v.name}>{v.name}</SelectItem>)}
                       </SelectContent>

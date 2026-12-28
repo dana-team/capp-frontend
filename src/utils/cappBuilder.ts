@@ -2,6 +2,7 @@ import yaml from 'js-yaml';
 import { CappRequest, CappResponse, LegacyCapp, LegacyCappSpec, ScaleMetric, CappState, CappSize, ResourceSpec, ResourceQuantities, EnvFromSource, RolloutStrategy, ROLLOUT_ON_BOUND_CHANGE_ANNOTATION } from '@/types/capp';
 import type { CappFormValues, EnvFromFormEntry } from '@/components/capps/CappForm';
 import { shortDuration } from '@/utils/rollout';
+import { toNfsVersion } from '@/utils/nfsVersion';
 
 /** Undefined when no stages are set, which keeps any strategy the Capp already has. */
 function buildRolloutStrategy(values: CappFormValues): RolloutStrategy | undefined {
@@ -131,6 +132,7 @@ export function buildCappRequest(namespace: string, values: CappFormValues): Cap
       server: v.server,
       path: v.path,
       capacity: `${v.capacityValue}${v.capacityUnit}`,
+      nfsVersion: v.nfsVersion,
     }));
   }
 
@@ -242,6 +244,7 @@ export function cappToFormValues(capp: CappResponse): CappFormValues {
         path: v.path,
         capacityValue: value,
         capacityUnit: unit as 'Mi' | 'Gi' | 'Ti',
+        nfsVersion: toNfsVersion(v.nfsVersion),
       };
     }),
     secretVolumes: (capp.secretVolumes ?? []).map((v) => ({
@@ -356,6 +359,7 @@ export function buildCappResource(namespace: string, values: CappFormValues): Le
           server: v.server,
           path: v.path,
           capacity: { storage: `${v.capacityValue}${v.capacityUnit}` },
+          nfsVersion: v.nfsVersion,
         })),
       } : {}),
       ...(values.secretVolumes.length > 0 ? {
@@ -449,6 +453,7 @@ export function yamlToCappFormValues(yamlStr: string): CappFormValues {
         path: v.path,
         capacityValue: match ? match[1] : '1',
         capacityUnit: (match ? match[2] : 'Gi') as 'Mi' | 'Gi' | 'Ti',
+        nfsVersion: toNfsVersion(v.nfsVersion),
       };
     }),
     secretVolumes: (capp.spec.volumesSpec?.secretVolumes ?? []).map((v) => ({

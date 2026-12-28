@@ -24,6 +24,7 @@ import { buildCappResource, cappToYaml, envFromFormValues, rolloutFormValues, sc
 import { ScaleMetric, CappState, CappSize, EnvFromSource, RolloutStrategy, ROLLOUT_ON_BOUND_CHANGE_ANNOTATION, RESERVED_CONTAINER_PORTS } from "@/types/capp";
 import type { BoundResourceKind } from "@/types/bound";
 import { DURATION_RE } from "@/utils/rollout";
+import { NFS_VERSIONS, toNfsVersion, type NFSVersion } from "@/utils/nfsVersion";
 import { CappYamlEditor } from "./CappYamlEditor";
 import { useSizes } from "@/hooks/useCapps";
 import { parseResource } from "@/components/layout/NamespaceQuotaBar";
@@ -34,6 +35,7 @@ export interface NFSVolumeFormValue {
   path: string;
   capacityValue: string;
   capacityUnit: "Mi" | "Gi" | "Ti";
+  nfsVersion: NFSVersion;
 }
 
 export type EnvVarSource = 'literal' | 'secretKeyRef' | 'configMapKeyRef';
@@ -229,6 +231,7 @@ const schema = z.object({
         path: z.string().min(1, "Path is required").regex(/^\//, "Path must start with /"),
         capacityValue: z.string().regex(/^\d+$/, "Capacity must be a number"),
         capacityUnit: z.enum(["Mi", "Gi", "Ti"]),
+        nfsVersion: z.enum(NFS_VERSIONS, `NFS version must be one of ${NFS_VERSIONS.join(", ")}`),
       }),
     )
     .default([]),
@@ -613,6 +616,7 @@ export const CappForm: React.FC<CappFormProps> = ({
                 path: v.path as string,
                 capacityValue: match ? match[1] : "1",
                 capacityUnit: (match ? match[2] : "Gi") as "Mi" | "Gi" | "Ti",
+                nfsVersion: toNfsVersion(v.nfsVersion),
               };
             }),
             secretVolumes: (

@@ -341,7 +341,7 @@ export const CappDetail: React.FC<CappDetailProps> = ({
               <div key={vol.name} className="rounded-lg border border-border-subtle p-3">
                 <p className="text-sm font-medium text-text">{vol.name}</p>
                 <p className="mt-1 break-all font-mono text-xs text-text-muted">
-                  {vol.server}:{vol.path} · {vol.capacity}
+                  {vol.server}:{vol.path} · {vol.capacity}{vol.nfsVersion && ` · NFSv${vol.nfsVersion}`}
                 </p>
               </div>
             ))}
