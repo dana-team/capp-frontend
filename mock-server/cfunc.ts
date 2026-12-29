@@ -131,6 +131,7 @@ function checkFunction(cluster: string, ns: string, req: FunctionRequest): strin
   const labels = labelsProblem(req.labels);
   if (labels) return labels;
   if (!req.pool || !pools.has(key(cluster, ns, req.pool))) return `pool "${req.pool}" not found in namespace ${ns}`;
+  if ('entrypoint' in req && req.entrypoint) return 'entrypoint has moved: send it as source.entrypoint';
   if (!req.source?.url?.startsWith('https://')) return 'source.url must be an https URL under the git base URL';
   const triggers = req.triggers ?? [];
   if (triggers.length > 10) return 'a function has at most 10 triggers';
@@ -187,8 +188,7 @@ function buildFunction(cluster: string, ns: string, req: FunctionRequest, existi
       resourceVersion: String(++counter),
       ...((req.labels ?? existing?.response.labels) ? { labels: applyLabels(existing?.response.labels, req.labels) } : {}),
       pool: req.pool,
-      source: { url: req.source.url, ref: req.source.ref, path: req.source.path, build: builds, commit: hash() },
-      entrypoint: req.entrypoint,
+      source: { url: req.source.url, ref: req.source.ref, path: req.source.path, entrypoint: req.source.entrypoint, build: builds, commit: hash() },
       timeoutSeconds: req.timeoutSeconds ?? 60,
       secretVolumes: req.secretVolumes?.map((v) => ({
         secretName: v.secretName, name: v.secretName, mountPath: `/secrets/${ns}/${v.secretName}`,
@@ -408,8 +408,8 @@ export function seedCfunc(cluster: string, namespaces: string[]): void {
             triggers: [{ name: 'api', type: 'http', path: '', methods: ['GET', 'POST'] }],
           },
           {
-            name: 'report', pool: 'python-pool', entrypoint: 'main.handler',
-            source: { url: examples, ref: 'main', path: 'python/sourcepkg' },
+            name: 'report', pool: 'python-pool',
+            source: { url: examples, ref: 'main', path: 'python/sourcepkg', entrypoint: 'main.handler' },
             triggers: [
               { name: 'nightly', type: 'cron', schedule: '0 2 * * *' },
               { name: 'run', type: 'http', path: '/run', methods: ['POST'] },
@@ -423,7 +423,7 @@ export function seedCfunc(cluster: string, namespaces: string[]): void {
         ]
       : [
           {
-            name: 'ping', pool: 'go-pool', entrypoint: 'Handler', source: { url: examples, path: 'go/hello-world' },
+            name: 'ping', pool: 'go-pool', source: { url: examples, path: 'go/hello-world', entrypoint: 'Handler' },
             triggers: [{ name: 'api', type: 'http' }],
           },
         ];

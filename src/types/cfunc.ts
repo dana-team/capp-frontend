@@ -73,6 +73,8 @@ export interface FunctionSource {
   url: string;
   ref?: string;
   path?: string;
+  /** The function the runtime calls, relative to path. */
+  entrypoint?: string;
   build?: boolean;
   /** Response only. */
   commit?: string;
@@ -122,7 +124,6 @@ export interface FunctionRequest {
   labels?: Record<string, string>;
   pool: string;
   source: FunctionSource;
-  entrypoint?: string;
   timeoutSeconds?: number;
   secretVolumes?: FunctionSecretVolume[];
   configMapVolumes?: FunctionConfigMapVolume[];
@@ -142,7 +143,6 @@ export interface FunctionResponse {
   labels?: Record<string, string>;
   pool: string;
   source: FunctionSource;
-  entrypoint?: string;
   timeoutSeconds: number;
   secretVolumes?: FunctionSecretVolume[];
   configMapVolumes?: FunctionConfigMapVolume[];

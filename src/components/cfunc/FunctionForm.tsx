@@ -30,7 +30,7 @@ const MAX_TRIGGERS = 10
 
 /** Short, plain explanations shown by the form's info buttons. */
 const FIELD_INFO = {
-  entrypoint: 'The function that runs on each request. For example, in Python, the entrypoint main.handler means the handler function in the file main.py.',
+  entrypoint: 'The function that runs on each request. For example, in Python, the entrypoint main.handler means the handler function in the file main.py. The file is looked up inside the source path, not from the repository root.',
   timeoutSeconds: 'How long one request can run before it is stopped.',
   concurrency: 'The maximum number of pods that can run this function in parallel.',
   requestsPerPod: 'How many requests one pod handles at the same time before another pod from the pool is used.',
@@ -143,7 +143,7 @@ export function functionToFormValues(fn: FunctionResponse): FunctionFormValues {
     sourceRef: fn.source.ref ?? '',
     sourcePath: fn.source.path ?? '',
     build: fn.source.build === undefined ? 'auto' : fn.source.build ? 'true' : 'false',
-    entrypoint: fn.entrypoint ?? '',
+    entrypoint: fn.source.entrypoint ?? '',
     timeoutSeconds: text(fn.timeoutSeconds),
     secretVolumes: (fn.secretVolumes ?? []).map((v) => ({ secretName: v.secretName })),
     configMapVolumes: (fn.configMapVolumes ?? []).map((v) => ({ configMapName: v.configMapName })),
@@ -183,9 +183,9 @@ export function formValuesToFunctionRequest(v: FunctionFormValues): FunctionRequ
       url: v.sourceUrl.trim(),
       ref: v.sourceRef.trim() || undefined,
       path: v.sourcePath.trim() || undefined,
+      entrypoint: v.entrypoint.trim() || undefined,
       build: v.build === 'auto' ? undefined : v.build === 'true',
     },
-    entrypoint: v.entrypoint.trim() || undefined,
     timeoutSeconds: optionalInt(v.timeoutSeconds),
     secretVolumes: v.secretVolumes.length ? v.secretVolumes : undefined,
     configMapVolumes: v.configMapVolumes.length ? v.configMapVolumes : undefined,

@@ -71,8 +71,13 @@ export function toFunctionRequest(fn: FunctionResponse): FunctionRequest {
   return {
     name: fn.name,
     pool: fn.pool,
-    source: { url: fn.source.url, ref: fn.source.ref, path: fn.source.path, build: fn.source.build },
-    entrypoint: fn.entrypoint,
+    source: {
+      url: fn.source.url,
+      ref: fn.source.ref,
+      path: fn.source.path,
+      entrypoint: fn.source.entrypoint,
+      build: fn.source.build,
+    },
     timeoutSeconds: fn.timeoutSeconds,
     secretVolumes: fn.secretVolumes?.map((v) => ({ secretName: v.secretName })),
     configMapVolumes: fn.configMapVolumes?.map((v) => ({ configMapName: v.configMapName })),
