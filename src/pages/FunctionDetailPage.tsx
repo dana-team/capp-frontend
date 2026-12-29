@@ -251,7 +251,7 @@ export const FunctionDetailPage: React.FC = () => {
               <Fact label="Ref">{fn.source.ref || 'default branch'}</Fact>
               <Fact label="Path">{fn.source.path || '/'}</Fact>
               <Fact label="Commit">{fn.source.commit || '—'}</Fact>
-              <Fact label="Entrypoint">{fn.entrypoint || '—'}</Fact>
+              <Fact label="Entrypoint">{fn.source.entrypoint || '—'}</Fact>
             </dl>
           </SectionSheet>
 
