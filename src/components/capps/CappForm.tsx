@@ -21,7 +21,8 @@ import { RolloutSection } from "./sections/RolloutSection";
 import { LogSection } from "./sections/LogSection";
 import { VolumesSection } from "./sections/VolumesSection";
 import { buildCappResource, cappToYaml, envFromFormValues, rolloutFormValues, scalesToZero } from "@/utils/cappBuilder";
-import { ScaleMetric, CappState, CappSize, EnvFromSource, RolloutStrategy, ROLLOUT_ON_BOUND_CHANGE_ANNOTATION, RESERVED_CONTAINER_PORTS } from "@/types/capp";
+import { ScaleMetric, CappState, CappSize, EnvFromSource, RolloutStrategy, ROLLOUT_ON_BOUND_CHANGE_ANNOTATION } from "@/types/capp";
+import { reservedPortError } from "@/utils/containerPort";
 import type { BoundResourceKind } from "@/types/bound";
 import { DURATION_RE } from "@/utils/rollout";
 import { NFS_VERSIONS, toNfsVersion, type NFSVersion } from "@/utils/nfsVersion";
@@ -167,7 +168,7 @@ const schema = z.object({
     .int("Port must be a whole number")
     .min(1, "Port must be between 1 and 65535")
     .max(65535, "Port must be between 1 and 65535")
-    .refine((p) => !RESERVED_CONTAINER_PORTS.includes(p), "This port is reserved by Knative")
+    .refine((p) => !reservedPortError(p), { error: (issue) => reservedPortError(issue.input as number) })
     .optional(),
   imagePullSecrets: z.array(z.string()).default([]),
   reloadOnBoundResourceChange: z.boolean().default(false),

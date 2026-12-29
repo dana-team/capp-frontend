@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Control, Controller, FieldErrors, UseFormWatch, useWatch } from 'react-hook-form';
 import { Plus, Trash } from '@phosphor-icons/react';
@@ -14,6 +14,7 @@ import type { ConfigMapResponse } from '@/types/configmap';
 import { BOUND_KIND_LABEL, type BoundResourceKind } from '@/types/bound';
 import { DOCKER_CONFIG_JSON_TYPE } from '@/utils/dockerConfig';
 import { DEFAULT_CONTAINER_PORT } from '@/types/capp';
+import { containerPortWarning, reservedPortError } from '@/utils/containerPort';
 import { cn } from '@/lib/utils';
 import { ImageBuildRepositoryField } from './ImageBuildRepositoryField';
 
@@ -454,6 +455,8 @@ export const ConfigurationSection: React.FC<ConfigurationSectionProps> = ({
 }) => {
   const envVars = watch('envVars') as EnvVarFormEntry[];
   const envFrom = watch('envFrom');
+  // 8080 passes through 80, so the port warning waits until typing ends.
+  const [typingPort, setTypingPort] = useState(false);
 
   const { data: secrets = [], isSuccess: secretsLoaded } = useSecrets(namespace);
   const { data: configMaps = [], isSuccess: configMapsLoaded } = useConfigmaps(namespace);
@@ -522,14 +525,15 @@ export const ConfigurationSection: React.FC<ConfigurationSectionProps> = ({
                 max={65535}
                 className="font-mono"
                 placeholder={String(DEFAULT_CONTAINER_PORT)}
-                error={errors.containerPort?.message}
+                error={errors.containerPort?.message ?? reservedPortError(field.value)}
+                warning={typingPort ? undefined : containerPortWarning(field.value)}
                 // The backend keeps the current port when the field is omitted, so clearing it can't reset it.
                 hint={isEdit
                   ? `The port your app listens on. Leave empty to keep the current port; enter ${DEFAULT_CONTAINER_PORT} for the default.`
                   : `Optional. The port your app listens on. Defaults to ${DEFAULT_CONTAINER_PORT}.`}
                 value={field.value ?? ''}
-                onChange={(e) => { const n = Number(e.target.value); field.onChange(e.target.value === '' || isNaN(n) ? undefined : n); }}
-                onBlur={field.onBlur}
+                onChange={(e) => { setTypingPort(true); const n = Number(e.target.value); field.onChange(e.target.value === '' || isNaN(n) ? undefined : n); }}
+                onBlur={() => { setTypingPort(false); field.onBlur(); }}
                 name={field.name}
                 ref={field.ref}
               />
