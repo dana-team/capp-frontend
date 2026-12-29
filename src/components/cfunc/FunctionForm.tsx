@@ -66,7 +66,8 @@ const functionSchema = z
     sourceUrl: z.string().min(1, 'Repository URL is required').regex(/^https:\/\/\S+$/, 'Must be an https URL'),
     sourceRef: z.string(),
     sourcePath: z.string(),
-    build: z.enum(['auto', 'true', 'false']),
+    /** Empty until the user chooses: the Pool decides then. */
+    build: z.enum(['', 'true', 'false']),
     entrypoint: z.string(),
     timeoutSeconds: z.string(),
     secretVolumes: z.array(z.object({ secretName: z.string().min(1, 'Select a Secret') })),
@@ -126,7 +127,7 @@ export interface PartialSaveNavState {
 }
 
 const EMPTY: FunctionFormValues = {
-  name: '', pool: '', sourceUrl: '', sourceRef: '', sourcePath: '', build: 'auto', entrypoint: '',
+  name: '', pool: '', sourceUrl: '', sourceRef: '', sourcePath: '', build: '', entrypoint: '',
   timeoutSeconds: '', secretVolumes: [], configMapVolumes: [], triggers: [],
   concurrency: '', requestsPerPod: '', idleTimeoutSeconds: '', onceOnly: false, retainPods: '',
   specializationTimeoutSeconds: '', buildCommand: '',
@@ -142,7 +143,7 @@ export function functionToFormValues(fn: FunctionResponse): FunctionFormValues {
     sourceUrl: fn.source.url,
     sourceRef: fn.source.ref ?? '',
     sourcePath: fn.source.path ?? '',
-    build: fn.source.build === undefined ? 'auto' : fn.source.build ? 'true' : 'false',
+    build: fn.source.build === undefined ? '' : fn.source.build ? 'true' : 'false',
     entrypoint: fn.source.entrypoint ?? '',
     timeoutSeconds: text(fn.timeoutSeconds),
     secretVolumes: (fn.secretVolumes ?? []).map((v) => ({ secretName: v.secretName })),
@@ -184,7 +185,7 @@ export function formValuesToFunctionRequest(v: FunctionFormValues): FunctionRequ
       ref: v.sourceRef.trim() || undefined,
       path: v.sourcePath.trim() || undefined,
       entrypoint: v.entrypoint.trim() || undefined,
-      build: v.build === 'auto' ? undefined : v.build === 'true',
+      build: v.build === '' ? undefined : v.build === 'true',
     },
     timeoutSeconds: optionalInt(v.timeoutSeconds),
     secretVolumes: v.secretVolumes.length ? v.secretVolumes : undefined,
@@ -204,10 +205,11 @@ export function formValuesToFunctionRequest(v: FunctionFormValues): FunctionRequ
 }
 
 const BUILD_OPTIONS = [
-  { value: 'auto', label: 'Automatic' },
-  { value: 'true', label: 'Build' },
-  { value: 'false', label: 'No build' },
-]
+  { value: 'true', label: 'Build', hint: 'Installs dependencies and compiles the code before it runs. Choose this if the code needs packages, for example from requirements.txt or package.json.' },
+  { value: 'false', label: 'No build', hint: 'Runs the code exactly as it is in Git. Choose this if the code has no dependencies and nothing to compile.' },
+] as const
+
+const BUILD_UNAVAILABLE_HINT = 'Not available: the selected Pool cannot build code. To build, choose another Pool.'
 
 const TRIGGER_TYPES = [
   { value: 'http', label: 'HTTP' },
@@ -334,7 +336,7 @@ interface FunctionFormProps {
 export const FunctionForm: React.FC<FunctionFormProps> = ({
   initialValues, onSubmit, isLoading, error, notice, submitLabel, isEdit, onCancel, namespace,
 }) => {
-  const { register, control, handleSubmit, formState: { errors } } = useForm<FunctionFormValues>({
+  const { register, control, handleSubmit, setValue, formState: { errors } } = useForm<FunctionFormValues>({
     resolver: zodResolver(functionSchema),
     defaultValues: initialValues ?? EMPTY,
   })
@@ -350,6 +352,10 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
   const { data: secrets = [] } = useSecrets(namespace)
   const { data: configMaps = [] } = useConfigmaps(namespace)
   const selectedPool = pools?.find((p) => p.name === pool)
+  const chosenBuild = useWatch({ control, name: 'build' })
+  // Unknown while the Pools load or when the Pool is gone: the saved choice then stays as it is.
+  const canBuild = selectedPool && Boolean(selectedPool.builder)
+  const build = canBuild === false ? 'false' : chosenBuild || (canBuild ? 'true' : '')
   const noPools = pools !== undefined && pools.length === 0
   const gitSystemUser = getGitSystemUser()
 
@@ -370,7 +376,7 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
   const loadError = poolsError ? `Failed to load Pools: ${(poolsError as Error).message}` : undefined
 
   return (
-    <form onSubmit={handleSubmit(onSubmit, openInvalid)}>
+    <form onSubmit={handleSubmit((values) => onSubmit({ ...values, build }), openInvalid)}>
       <FormShell
         aside={
           <AsideFacts
@@ -423,7 +429,12 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
                   ]}
                   leading={selectedPool && <FlavorLogo flavor={selectedPool.flavor} size="sm" bare />}
                   value={field.value}
-                  onChange={(v) => (v === CREATE_POOL ? navigate('/pools/new') : field.onChange(v))}
+                  onChange={(v) => {
+                    if (v === CREATE_POOL) return navigate('/pools/new')
+                    field.onChange(v)
+                    // A new function starts from the default of its Pool; a saved one keeps its choice.
+                    if (!isEdit) setValue('build', '')
+                  }}
                   error={errors.pool?.message}
                 />
                 {noPools && (
@@ -484,19 +495,48 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
                 label="Path"
                 className="font-mono"
                 placeholder="functions/hello"
-                hint="Folder or file path"
+                hint="Folder that holds the code, not a file. Empty means the repository root"
                 {...register('sourcePath')}
               />
               <Controller
                 control={control}
                 name="build"
                 render={({ field }) => (
-                  <SimpleSelect
-                    label="Build"
-                    options={BUILD_OPTIONS}
-                    value={field.value}
-                    onChange={field.onChange}
-                  />
+                  <fieldset className="min-w-0 sm:col-span-2">
+                    <legend className="mb-1.5 text-sm font-medium text-text-secondary">Build</legend>
+                    {!pool && <p className="mb-2 text-xs text-text-muted">Select a Pool first.</p>}
+                    <div className="grid gap-2">
+                      {BUILD_OPTIONS.map(({ value, label, hint }) => {
+                        const unavailable = value === 'true' && canBuild === false
+                        const disabled = !pool || unavailable
+                        return (
+                          <label
+                            key={value}
+                            className={cn(
+                              'flex items-start gap-3 rounded-lg border px-3.5 py-2.5 transition-colors',
+                              disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+                              build === value ? 'border-primary bg-primary-subtle' : 'border-border',
+                              !disabled && build !== value && 'hover:border-text/40',
+                            )}
+                          >
+                            <input
+                              type="radio"
+                              name={field.name}
+                              value={value}
+                              checked={build === value}
+                              disabled={disabled}
+                              onChange={() => field.onChange(value)}
+                              className="mt-1 accent-primary"
+                            />
+                            <span className="flex flex-col gap-0.5">
+                              <span className={cn('text-sm font-medium', disabled ? 'text-text-muted' : 'text-text')}>{label}</span>
+                              <span className="text-xs text-text-muted">{unavailable ? BUILD_UNAVAILABLE_HINT : hint}</span>
+                            </span>
+                          </label>
+                        )
+                      })}
+                    </div>
+                  </fieldset>
                 )}
               />
             </div>

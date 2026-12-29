@@ -133,6 +133,10 @@ function checkFunction(cluster: string, ns: string, req: FunctionRequest): strin
   if (!req.pool || !pools.has(key(cluster, ns, req.pool))) return `pool "${req.pool}" not found in namespace ${ns}`;
   if ('entrypoint' in req && req.entrypoint) return 'entrypoint has moved: send it as source.entrypoint';
   if (!req.source?.url?.startsWith('https://')) return 'source.url must be an https URL under the git base URL';
+  // There is no repository to look in, so a path with a code file's extension is taken for a file.
+  if (/\.(py|js|mjs|cjs|ts|go|rb|php|java|jar)$/.test(req.source.path ?? '')) {
+    return `source.path "${req.source.path}" is a file; it must be a folder: name the file in source.entrypoint`;
+  }
   const triggers = req.triggers ?? [];
   if (triggers.length > 10) return 'a function has at most 10 triggers';
   const names = new Set<string>();
@@ -161,8 +165,7 @@ function labelsProblem(labels: unknown): string | undefined {
 
 function buildFunction(cluster: string, ns: string, req: FunctionRequest, existing?: StoredFunction): StoredFunction {
   const pool = pools.get(key(cluster, ns, req.pool));
-  const oneFile = /\.[a-z]+$/.test(req.source.path ?? '');
-  const builds = req.source.build ?? (Boolean(pool?.builder) && !oneFile);
+  const builds = req.source.build ?? Boolean(pool?.builder);
   const triggers: FunctionTrigger[] = (req.triggers ?? []).map((t) => {
     if (t.type === 'cron') return { name: t.name, type: 'cron', schedule: t.schedule, status: 'CronRegistered' };
     const fullPath = `/${ns}/${req.name}${t.path ?? ''}`;
@@ -404,7 +407,7 @@ export function seedCfunc(cluster: string, namespaces: string[]): void {
     const requests: FunctionRequest[] = i === 0
       ? [
           {
-            name: 'hello', pool: 'python-pool', source: { url: examples, path: 'python/hello.py' },
+            name: 'hello', pool: 'python-pool', source: { url: examples, path: 'python', entrypoint: 'hello.main', build: false },
             triggers: [{ name: 'api', type: 'http', path: '', methods: ['GET', 'POST'] }],
           },
           {
