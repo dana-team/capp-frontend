@@ -107,6 +107,7 @@ interface SecretFormProps {
   error?: string;
   submitLabel: string;
   isEdit?: boolean;
+  hideKindSelector?: boolean;
   onCancel: () => void;
   /** Display only: namespace shown in the context panel. */
   namespace?: string;
@@ -119,6 +120,7 @@ export const SecretForm: React.FC<SecretFormProps> = ({
   error,
   submitLabel,
   isEdit,
+  hideKindSelector,
   onCancel,
   namespace,
 }) => {
@@ -184,6 +186,7 @@ export const SecretForm: React.FC<SecretFormProps> = ({
         }
       >
       <Input
+        id={`secret-name-${kind}`}
         label="Name"
         required
         disabled={isEdit}
@@ -192,7 +195,7 @@ export const SecretForm: React.FC<SecretFormProps> = ({
         {...register("name")}
       />
 
-      {!isEdit && (
+      {!isEdit && !hideKindSelector && (
         <div className="flex flex-col gap-1.5">
           <label className="font-sans text-sm font-medium text-text-secondary">Type</label>
           <div role="radiogroup" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
