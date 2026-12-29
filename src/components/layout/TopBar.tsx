@@ -1,10 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { m } from 'motion/react'
 import {
   SignOutIcon, ShippingContainerIcon, HammerIcon, DownloadSimpleIcon,
   BookOpenTextIcon, KeyIcon,
-  GearSixIcon, DotsThreeIcon, LightningIcon, MagicWandIcon,
+  GearSixIcon, DotsThreeIcon, LightningIcon, MagicWandIcon, CaretDownIcon, CheckIcon,
 } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { getStudioUrl } from '@/lib/config'
@@ -140,10 +140,14 @@ export const TopBar: React.FC = () => {
   const [deletedDialogOpen, setDeletedDialogOpen] = useState(false)
   const [backendVersion, setBackendVersion] = useState<string>()
   const [cliDialogOpen, setCliDialogOpen] = useState(false)
+  const [namespaceSearch, setNamespaceSearch] = useState('')
+  const namespaceTriggerRef = useRef<HTMLButtonElement>(null)
+  const namespacePanelId = useId()
   const moreButtonRef = useRef<HTMLButtonElement>(null)
 
   const wide = useWide()
   const more = usePanel()
+  const namespacePanel = usePanel()
 
   useEffect(() => {
     let active = true
@@ -177,31 +181,80 @@ export const TopBar: React.FC = () => {
     setCredentials(name, token, refreshToken)
   }
 
+  const matchingNamespaces = (namespaces?.items ?? []).filter((ns) =>
+    ns.name.toLowerCase().includes(namespaceSearch.trim().toLowerCase())
+  )
+  const namespaceOptionCls = 'flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm outline-none hover:bg-surface focus:bg-surface'
+  const selectNamespace = (value: string | undefined) => {
+    setSelectedNamespace(value)
+    namespacePanel.setOpen(false)
+    namespaceTriggerRef.current?.focus()
+  }
+
   const namespaceSelect = (
-    <Select
-      value={selectedNamespace ?? (canListAll === false ? '' : '__all__')}
-      onValueChange={(v) => {
-        if (v === '__create__') { setCreateDialogOpen(true); return }
-        if (v === '__deleted__') { setDeletedDialogOpen(true); return }
-        setSelectedNamespace(v === '__all__' ? undefined : v)
-      }}
-    >
-      <SelectTrigger aria-label="Namespace" className={cn(triggerCls, wide ? 'w-[150px]' : 'w-full')}>
-        <SelectValue placeholder={canListAll === false ? 'Namespace' : 'All Namespaces'} />
-      </SelectTrigger>
-      <SelectContent {...panelLayer}>
-        {canListAll !== false && <SelectItem value="__all__">All Namespaces</SelectItem>}
-        {(namespaces?.items ?? []).map((ns) => (
-          <SelectItem key={ns.name} value={ns.name}>{ns.name}</SelectItem>
-        ))}
-        {canCreate && (
-          <SelectItem value="__create__">+ Create Namespace</SelectItem>
-        )}
-        {deletedNamespaces.length > 0 && (
-          <SelectItem value="__deleted__">Restore deleted ({deletedNamespaces.length})…</SelectItem>
-        )}
-      </SelectContent>
-    </Select>
+    <div ref={namespacePanel.ref} className={cn('relative', wide ? 'w-[150px]' : 'w-full')}>
+      <button
+        ref={namespaceTriggerRef}
+        type="button"
+        aria-label={selectedNamespace ? `Namespace: ${selectedNamespace}` : canListAll === false ? 'Namespace' : 'Namespace: All Namespaces'}
+        aria-expanded={namespacePanel.open}
+        aria-controls={namespacePanelId}
+        onClick={() => {
+          if (!namespacePanel.open) setNamespaceSearch('')
+          namespacePanel.setOpen(!namespacePanel.open)
+        }}
+        className={cn('flex w-full items-center justify-between rounded border px-3 py-2 text-left outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2', triggerCls)}
+      >
+        <span className="truncate">{selectedNamespace ?? (canListAll === false ? 'Namespace' : 'All Namespaces')}</span>
+        <CaretDownIcon className="h-4 w-4 shrink-0 opacity-50" />
+      </button>
+      {namespacePanel.open && (
+        <div
+          id={namespacePanelId}
+          role="dialog"
+          aria-label="Choose namespace"
+          className="absolute left-0 top-full z-50 mt-1 max-h-80 min-w-full overflow-y-auto rounded border border-border bg-popover p-1 text-popover-foreground shadow-md"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation()
+              namespacePanel.setOpen(false)
+              namespaceTriggerRef.current?.focus()
+            }
+          }}
+          onBlur={(event) => {
+            if (!event.currentTarget.parentElement?.contains(event.relatedTarget as Node | null)) namespacePanel.setOpen(false)
+          }}
+        >
+          <input
+            autoFocus
+            aria-label="Search namespaces"
+            placeholder="Search namespaces…"
+            value={namespaceSearch}
+            onChange={(event) => setNamespaceSearch(event.target.value)}
+            className="mb-1 w-full rounded border border-border bg-card px-2 py-1.5 text-sm text-text outline-none focus:border-primary"
+          />
+          {canListAll !== false && (
+            <button type="button" className={namespaceOptionCls} onClick={() => selectNamespace(undefined)}>
+              <span className="w-4 shrink-0">{!selectedNamespace && <CheckIcon size={14} />}</span>All Namespaces
+            </button>
+          )}
+          {matchingNamespaces.map((ns) => (
+            <button key={ns.name} type="button" className={namespaceOptionCls} onClick={() => selectNamespace(ns.name)}>
+              <span className="w-4 shrink-0">{selectedNamespace === ns.name && <CheckIcon size={14} />}</span>{ns.name}
+            </button>
+          ))}
+          {namespaceSearch.trim() && matchingNamespaces.length === 0 && (
+            <p className="px-2 py-1.5 text-sm text-text-muted">No matching namespaces.</p>
+          )}
+          {canCreate && (
+            <button type="button" className={namespaceOptionCls} onClick={() => { namespacePanel.setOpen(false); setCreateDialogOpen(true) }}>+ Create Namespace</button>
+          )}
+          {deletedNamespaces.length > 0 && (
+            <button type="button" className={namespaceOptionCls} onClick={() => { namespacePanel.setOpen(false); setDeletedDialogOpen(true) }}>Restore deleted ({deletedNamespaces.length})…</button>
+          )}
+        </div>
+      )}
+    </div>
   )
 
   const settingsButton = (selectedNsItem?.canEdit || robotsAvailable) && (
