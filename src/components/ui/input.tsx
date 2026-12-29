@@ -5,13 +5,17 @@ import { cn } from "@/lib/utils"
 export interface InputProps extends React.ComponentProps<"input"> {
   label?: string
   error?: string
+  /** Advice that doesn't block submitting. Replaces the hint; an error replaces it. */
+  warning?: string
   hint?: string
   /** Shown right after the label, e.g. an InfoTip. */
   labelAddon?: React.ReactNode
 }
 
-const Input = ({ className, type, label, error, hint, labelAddon, required, id, ref, ...props }: InputProps) => {
+const Input = ({ className, type, label, error, warning, hint, labelAddon, required, id, ref, ...props }: InputProps) => {
   const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-')
+  const messageId = React.useId()
+  const message = error || warning || hint
 
   const inputEl = (
     <input
@@ -27,11 +31,13 @@ const Input = ({ className, type, label, error, hint, labelAddon, required, id, 
       )}
       ref={ref}
       required={required}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={message ? messageId : undefined}
       {...props}
     />
   )
 
-  if (!label && !error && !hint) {
+  if (!label && !message) {
     return inputEl
   }
 
@@ -54,8 +60,11 @@ const Input = ({ className, type, label, error, hint, labelAddon, required, id, 
         </div>
       ) : labelEl}
       {inputEl}
-      {error && <p className="text-xs text-danger">{error}</p>}
-      {hint && !error && <p className="text-xs text-text-muted">{hint}</p>}
+      {message && (
+        <p id={messageId} className={cn("text-xs", error ? "text-danger" : warning ? "text-warning" : "text-text-muted")}>
+          {message}
+        </p>
+      )}
     </div>
   )
 }
