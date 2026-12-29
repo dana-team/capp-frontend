@@ -38,7 +38,7 @@ test('each build option explains itself and the chosen one is sent', async () =>
     </TooltipProvider></MemoryRouter>,
   )
 
-  expect(screen.getByRole('radio', { name: /^Automatic.*Pool supports it/ })).toBeTruthy()
+  expect(screen.getByRole('radio', { name: /^Automatic.*by default if the Pool supports it/ })).toBeTruthy()
   expect((screen.getByRole('radio', { name: /^Build.*dependencies/ }) as HTMLInputElement).checked).toBe(true)
 
   fireEvent.click(screen.getByRole('radio', { name: /^No build.*as it is in Git/ }))
