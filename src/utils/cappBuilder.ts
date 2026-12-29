@@ -1,5 +1,5 @@
 import yaml from 'js-yaml';
-import { CappRequest, CappResponse, LegacyCapp, LegacyCappSpec, ScaleMetric, CappState, CappSize, ResourceSpec, ResourceQuantities, EnvFromSource, RolloutStrategy, ROLLOUT_ON_BOUND_CHANGE_ANNOTATION } from '@/types/capp';
+import { CappRequest, CappResponse, LegacyCapp, LegacyCappSpec, ScaleMetric, CappState, CappSize, ResourceSpec, ResourceQuantities, EnvFromSource, RolloutStrategy, ROLLOUT_ON_BOUND_CHANGE_ANNOTATION, DEFAULT_CONTAINER_PORT } from '@/types/capp';
 import type { CappFormValues, EnvFromFormEntry } from '@/components/capps/CappForm';
 import { shortDuration } from '@/utils/rollout';
 import { toNfsVersion } from '@/utils/nfsVersion';
@@ -76,6 +76,8 @@ export function buildCappRequest(namespace: string, values: CappFormValues): Cap
   if (values.containerName) req.containerName = values.containerName;
   // Omitting it on update keeps the current port, so an empty field never resets it.
   if (values.containerPort !== undefined) req.containerPort = values.containerPort;
+  // Always sent: an omitted protocol is kept, so turning h2c off needs http1.
+  req.containerProtocol = values.containerProtocol;
   // Omitted when empty: the backend replaces the list on update, so this clears it.
   const pullSecrets = values.imagePullSecrets.filter(Boolean);
   if (pullSecrets.length > 0) req.imagePullSecrets = pullSecrets;
@@ -208,6 +210,7 @@ export function cappToFormValues(capp: CappResponse): CappFormValues {
     imageSemverPrefix: capp.imageUpdate?.semver?.prefix ?? '',
     containerName: capp.containerName ?? capp.name,
     containerPort: capp.containerPort,
+    containerProtocol: capp.containerProtocol ?? 'http1',
     imagePullSecrets: capp.imagePullSecrets ?? [],
     reloadOnBoundResourceChange: capp.reloadOnBoundResourceChange ?? false,
     sizingMode: hasPresetSize ? 'preset' : (capp.resources ? 'custom' : 'preset'),
@@ -289,7 +292,9 @@ export function buildCappResource(namespace: string, values: CappFormValues): Le
             {
               ...(values.containerName ? { name: values.containerName } : {}),
               image: values.image,
-              ...(values.containerPort !== undefined ? { ports: [{ containerPort: values.containerPort }] } : {}),
+              ...(values.containerProtocol === 'h2c'
+                ? { ports: [{ name: 'h2c', containerPort: values.containerPort ?? DEFAULT_CONTAINER_PORT }] }
+                : values.containerPort !== undefined ? { ports: [{ containerPort: values.containerPort }] } : {}),
               ...(values.envVars.length > 0
                 ? { env: values.envVars.map((ev) => {
                   if (ev.source === 'secretKeyRef') {
@@ -417,6 +422,7 @@ export function yamlToCappFormValues(yamlStr: string): CappFormValues {
     imageSemverPrefix: '',
     containerName: container.name ?? '',
     containerPort: container.ports?.[0]?.containerPort,
+    containerProtocol: container.ports?.[0]?.name === 'h2c' ? 'h2c' : 'http1',
     imagePullSecrets: (capp.spec.configurationSpec.template.spec.imagePullSecrets ?? []).map((s) => s.name),
     reloadOnBoundResourceChange: capp.metadata.annotations?.[ROLLOUT_ON_BOUND_CHANGE_ANNOTATION] === 'true',
     sizingMode: capp.spec.size ? 'preset' : (container.resources ? 'custom' : 'preset'),
