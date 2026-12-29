@@ -43,15 +43,17 @@ export function ImageBuildForm({ cluster, namespace, build, onClose }: { cluster
   const [saved, setSaved] = useState<ImageBuild>()
   const [saving, setSaving] = useState(false)
   const [secretSaving, setSecretSaving] = useState(false)
-  const [template, setTemplate] = useState<Exclude<SecretTemplate, 'webhook'> | null>(null)
+  const [template, setTemplate] = useState<SecretTemplate | null>(null)
   const queryClient = useQueryClient()
   const backend = getBackendUrl()
   const { data: secrets = [] } = useSecrets(namespace)
   const sourceSecret = spec.source.git.cloneSecret ?? ''
   const registrySecret = spec.output.pushSecret ?? ''
+  const webhookSecret = spec.gitWebhook?.secretName ?? ''
   const secretNames = secrets.map((secret) => secret.name)
   const sourceSecretOptions = secretOptions(secretNames, sourceSecret, 'None (public repository)')
   const registrySecretOptions = secretOptions(secretNames, registrySecret, 'None (public registry)')
+  const webhookSecretOptions = secretOptions(secretNames, webhookSecret, 'None (disabled)')
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -106,6 +108,11 @@ export function ImageBuildForm({ cluster, namespace, build, onClose }: { cluster
         </fieldset>
         <Input label="Output repository" hint="Image repository to push to, without a tag (for example, registry.example.com/team/image)." required placeholder="registry.example.com/team/image" className="font-mono" value={spec.output.image} onChange={(event) => setSpec({ ...spec, output: { ...spec.output, image: event.target.value } })} />
         <div className="space-y-2"><SimpleSelect label="Registry Secret" hint="Optional Secret used to push to a private registry." options={registrySecretOptions} value={registrySecret} onChange={(value) => { if (value === CREATE_SECRET) setTemplate('registry'); else setSpec({ ...spec, output: { ...spec.output, pushSecret: value || undefined } }) }} /></div>
+        {!spec.onPush && <>
+          <div className="space-y-2"><SimpleSelect label="Git webhook Secret" hint="Optional Secret used to authenticate Git webhook requests." options={webhookSecretOptions} value={webhookSecret} onChange={(value) => { if (value === CREATE_SECRET) setTemplate('webhook'); else setSpec({ ...spec, gitWebhook: value ? { secretName: value, secretKey: spec.gitWebhook?.secretKey || 'token' } : undefined }) }} /></div>
+          {spec.gitWebhook && <Input label="Git webhook Secret key" required value={spec.gitWebhook.secretKey} onChange={(event) => setSpec({ ...spec, gitWebhook: { ...spec.gitWebhook!, secretKey: event.target.value } })} />}
+        </>}
+        {spec.onPush && <p className="text-sm text-text-muted sm:col-span-2">The Git webhook cannot be configured while the operator OnPush trigger is enabled.</p>}
       </Sheet>
     </fieldset>
     {error && <p role="alert" className="rounded border border-danger/40 p-3 text-sm text-danger">Unable to save configuration: {error}</p>}
@@ -117,7 +124,7 @@ export function ImageBuildForm({ cluster, namespace, build, onClose }: { cluster
   </form>
     <Dialog open={template !== null} onOpenChange={(open) => { if (!open && !secretSaving) setTemplate(null) }}><DialogContent><DialogHeader><DialogTitle>Create {template && templateLabels[template]}</DialogTitle><DialogDescription>Create a Secret in namespace {namespace}.</DialogDescription></DialogHeader>
       {template && <SecretTemplateForm key={template} template={template} cluster={cluster} namespace={namespace} onSavingChange={setSecretSaving} onCancel={() => setTemplate(null)} onCreated={(secretName) => {
-        setSpec((current) => template === 'git' ? { ...current, source: { ...current.source, git: { ...current.source.git, cloneSecret: secretName } } } : { ...current, output: { ...current.output, pushSecret: secretName } })
+        setSpec((current) => template === 'git' ? { ...current, source: { ...current.source, git: { ...current.source.git, cloneSecret: secretName } } } : template === 'registry' ? { ...current, output: { ...current.output, pushSecret: secretName } } : { ...current, gitWebhook: { secretName, secretKey: 'token' } })
         setTemplate(null)
       }} />}
     </DialogContent></Dialog>
