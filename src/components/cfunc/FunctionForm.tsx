@@ -204,10 +204,10 @@ export function formValuesToFunctionRequest(v: FunctionFormValues): FunctionRequ
 }
 
 const BUILD_OPTIONS = [
-  { value: 'auto', label: 'Automatic' },
-  { value: 'true', label: 'Build' },
-  { value: 'false', label: 'No build' },
-]
+  { value: 'auto', label: 'Automatic', hint: 'Builds when the Pool has a build image. Right for most functions.' },
+  { value: 'true', label: 'Build', hint: 'Installs dependencies or compiles the code. The Pool must have a build image.' },
+  { value: 'false', label: 'No build', hint: 'Runs the code as it is in Git. For code with no dependencies and nothing to compile.' },
+] as const
 
 const TRIGGER_TYPES = [
   { value: 'http', label: 'HTTP' },
@@ -484,19 +484,42 @@ export const FunctionForm: React.FC<FunctionFormProps> = ({
                 label="Path"
                 className="font-mono"
                 placeholder="functions/hello"
-                hint="Folder or file path"
+                hint="Folder that holds the code, not a file. Empty means the repository root"
                 {...register('sourcePath')}
               />
               <Controller
                 control={control}
                 name="build"
                 render={({ field }) => (
-                  <SimpleSelect
-                    label="Build"
-                    options={BUILD_OPTIONS}
-                    value={field.value}
-                    onChange={field.onChange}
-                  />
+                  <fieldset className="min-w-0 sm:col-span-2">
+                    <legend className="mb-1.5 text-sm font-medium text-text-secondary">Build</legend>
+                    <div className="grid gap-2">
+                      {BUILD_OPTIONS.map(({ value, label, hint }) => (
+                        <label
+                          key={value}
+                          className={cn(
+                            'flex cursor-pointer items-start gap-3 rounded-lg border px-3.5 py-2.5 transition-colors',
+                            field.value === value
+                              ? 'border-primary bg-primary-subtle'
+                              : 'border-border hover:border-text/40',
+                          )}
+                        >
+                          <input
+                            type="radio"
+                            name={field.name}
+                            value={value}
+                            checked={field.value === value}
+                            onChange={() => field.onChange(value)}
+                            className="mt-1 accent-primary"
+                          />
+                          <span className="flex flex-col gap-0.5">
+                            <span className="text-sm font-medium text-text">{label}</span>
+                            <span className="text-xs text-text-muted">{hint}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                 )}
               />
             </div>
