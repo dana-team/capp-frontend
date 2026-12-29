@@ -226,6 +226,7 @@ export const CappDetail: React.FC<CappDetailProps> = ({
               <PlugIcon size={14} weight="duotone" className="shrink-0 text-text-muted" />
               <span className="font-mono text-sm text-text">{capp.containerPort ?? DEFAULT_CONTAINER_PORT}</span>
               {capp.containerPort === undefined && <span className="text-xs text-text-muted">(default)</span>}
+              {capp.containerProtocol === 'h2c' && <span className="text-xs text-text-muted">gRPC / HTTP/2</span>}
             </div>
           </div>
 

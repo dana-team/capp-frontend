@@ -540,6 +540,24 @@ export const ConfigurationSection: React.FC<ConfigurationSectionProps> = ({
             )}
           />
         </div>
+        <Controller
+          name="containerProtocol"
+          control={control}
+          render={({ field }) => (
+            <label className="flex items-start gap-2 text-sm text-text-secondary">
+              <input
+                type="checkbox"
+                className="mt-0.5 accent-[hsl(var(--primary))]"
+                checked={field.value === 'h2c'}
+                onChange={(e) => field.onChange(e.target.checked ? 'h2c' : 'http1')}
+              />
+              <span>
+                App serves gRPC / HTTP/2
+                <span className="block text-xs text-text-muted">Sends traffic to the container as HTTP/2 without TLS (h2c). Leave off for regular HTTP apps.</span>
+              </span>
+            </label>
+          )}
+        />
 
         <ResourcesField control={control} cpuRequestError={errors.cpuRequest?.message} />
 

@@ -157,6 +157,8 @@ export interface CappRequest {
   containerName?: string;
   /** Port the container listens on (Knative's default is 8080). Omitting it on update keeps the current port. */
   containerPort?: number;
+  /** Omitting it on update keeps the current protocol. */
+  containerProtocol?: ContainerProtocol;
   size?: CappSize;
   customResources?: ResourceSpec;
   env?: EnvVar[];
@@ -180,6 +182,9 @@ export interface ImageUpdateSpec {
   tag?: string;
   semver?: { range: string; prefix?: string };
 }
+
+/** What the container serves on its port. h2c is HTTP/2 without TLS, which gRPC needs. */
+export type ContainerProtocol = 'http1' | 'h2c';
 
 /** Knative's default container port, used when containerPort is unset. */
 export const DEFAULT_CONTAINER_PORT = 8080;
@@ -238,6 +243,7 @@ export interface BareCappResponse {
   containerName?: string;
   /** Absent when never set, which means Knative's default 8080. */
   containerPort?: number;
+  containerProtocol?: ContainerProtocol;
   size?: CappSize;
   resources?: ResourceSpec;
   env?: EnvVar[];

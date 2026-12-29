@@ -256,6 +256,10 @@ function checkCapp(res: ServerResponse, req: Body, requireName: boolean): boolea
       return false;
     }
   }
+  if (req.containerProtocol !== undefined && req.containerProtocol !== 'http1' && req.containerProtocol !== 'h2c') {
+    badRequest(res, `containerProtocol: "${String(req.containerProtocol)}" is not supported, must be "http1" or "h2c"`);
+    return false;
+  }
   const strategy = (req.routeSpec as { rolloutStrategy?: RolloutStrategy } | undefined)?.rolloutStrategy;
   const denied = strategy && strategyError(strategy);
   if (denied) {

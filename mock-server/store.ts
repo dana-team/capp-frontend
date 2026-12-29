@@ -18,7 +18,7 @@
  */
 import { applyLabels, checkLabels } from './labels';
 import { createHash } from 'node:crypto';
-import { ANNOTATION_ROLLOUT } from '../src/types/capp';
+import { ANNOTATION_ROLLOUT, DEFAULT_CONTAINER_PORT } from '../src/types/capp';
 import { cappConditions } from './conditions';
 import { ApiError, canonical, DesiredState, desiredStateMode, namespaceRef, trackedMetadata, type Kind, type OnDrift, type Ref, type Tracked } from './desired';
 import {
@@ -384,14 +384,16 @@ export class MockStore {
     const { customResources, name, namespace: _ns, labels, envFrom: _ef, ...rest } = req;
     const resources = customResources ?? (req.size ? SIZES[req.size] : undefined);
     const state = req.state ?? 'enabled';
-    // Like the backend, an omitted port keeps the current one.
-    const containerPort = req.containerPort ?? prev?.containerPort;
+    // Like the backend, an omitted port or protocol keeps the current one.
+    const containerProtocol = req.containerProtocol ?? prev?.containerProtocol ?? 'http1';
+    const containerPort = req.containerPort ?? prev?.containerPort ?? (containerProtocol === 'h2c' ? DEFAULT_CONTAINER_PORT : undefined);
     // The same goes for omitted envFrom sources; an empty list clears them.
     const envFrom = req.envFrom ?? prev?.envFrom;
     const capp: CappResponse = {
       ...rest,
       ...(envFrom?.length ? { envFrom } : {}),
       ...(containerPort !== undefined ? { containerPort } : {}),
+      containerProtocol,
       name,
       namespace: ns,
       scaleSpec: req.scaleSpec ?? {},

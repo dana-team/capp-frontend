@@ -21,7 +21,7 @@ import { RolloutSection } from "./sections/RolloutSection";
 import { LogSection } from "./sections/LogSection";
 import { VolumesSection } from "./sections/VolumesSection";
 import { buildCappResource, cappToYaml, envFromFormValues, rolloutFormValues, scalesToZero } from "@/utils/cappBuilder";
-import { ScaleMetric, CappState, CappSize, EnvFromSource, RolloutStrategy, ROLLOUT_ON_BOUND_CHANGE_ANNOTATION } from "@/types/capp";
+import { ScaleMetric, CappState, CappSize, ContainerProtocol, EnvFromSource, RolloutStrategy, ROLLOUT_ON_BOUND_CHANGE_ANNOTATION } from "@/types/capp";
 import { reservedPortError } from "@/utils/containerPort";
 import type { BoundResourceKind } from "@/types/bound";
 import { DURATION_RE } from "@/utils/rollout";
@@ -106,6 +106,7 @@ export interface CappFormValues {
   containerName: string;
   /** Unset means Knative's default (8080) on create, and keeps the current port on edit. */
   containerPort?: number;
+  containerProtocol: ContainerProtocol;
   imagePullSecrets: string[];
   /** Roll out when a Secret or ConfigMap this Capp uses is updated. */
   reloadOnBoundResourceChange: boolean;
@@ -170,6 +171,7 @@ const schema = z.object({
     .max(65535, "Port must be between 1 and 65535")
     .refine((p) => !reservedPortError(p), { error: (issue) => reservedPortError(issue.input as number) })
     .optional(),
+  containerProtocol: z.enum(['http1', 'h2c']).default('http1'),
   imagePullSecrets: z.array(z.string()).default([]),
   reloadOnBoundResourceChange: z.boolean().default(false),
   envVars: z.array(z.object({
@@ -327,6 +329,7 @@ const defaultValues: CappFormValues = {
   imageMode: 'static', imageRepository: '', imageCredentialsSecretRef: '', imageTag: '', imageSemver: '', imageSemverPrefix: '',
   containerName: "",
   containerPort: undefined,
+  containerProtocol: 'http1',
   imagePullSecrets: [],
   reloadOnBoundResourceChange: false,
   envVars: [],
@@ -368,7 +371,7 @@ export type Tab = "form" | "yaml";
 // Form sections shown in the section index, and the fields that belong to each.
 const SECTION_FIELDS: Record<string, string[]> = {
   name: ["name", "state", "reloadOnBoundResourceChange"],
-  configuration: ["image", "imageMode", "imageRepository", "imageCredentialsSecretRef", "imageTag", "imageSemver", "imageSemverPrefix", "imagePullSecrets", "containerName", "containerPort", "sizingMode", "size", "cpuRequest", "cpuLimit", "memoryRequest", "memoryLimit", "envVars", "envFrom"],
+  configuration: ["image", "imageMode", "imageRepository", "imageCredentialsSecretRef", "imageTag", "imageSemver", "imageSemverPrefix", "imagePullSecrets", "containerName", "containerPort", "containerProtocol", "sizingMode", "size", "cpuRequest", "cpuLimit", "memoryRequest", "memoryLimit", "envVars", "envFrom"],
   scale: ["scaleMetric", "minReplicas", "maxReplicas", "activationScale", "scaleDelaySeconds"],
   route: ["hostname", "tlsEnabled", "routeTimeoutSeconds"],
   rollout: ["rolloutStages", "rolloutAutoRollback", "rolloutProgressDeadline"],
@@ -569,6 +572,7 @@ export const CappForm: React.FC<CappFormProps> = ({
             image: (container.image as string) ?? "",
             containerName: (container.name as string) ?? "",
             containerPort: (container.ports as Array<{ containerPort?: number }> | undefined)?.[0]?.containerPort,
+            containerProtocol: (container.ports as Array<{ name?: string }> | undefined)?.[0]?.name === "h2c" ? "h2c" : "http1",
             imagePullSecrets: (
               (podSpec?.imagePullSecrets as Array<{ name: string }>) ?? []
             ).map((s) => s.name),
