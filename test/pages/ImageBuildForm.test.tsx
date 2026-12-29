@@ -89,7 +89,7 @@ test('preserves a configured webhook secret and its custom key on edit', async (
   const fetchMock = vi.fn(async () => Response.json(withWebhook))
   vi.stubGlobal('fetch', fetchMock)
   show(true, withWebhook)
-  expect(screen.queryByLabelText('Git webhook Secret')).toBeNull()
+  expect((screen.getByLabelText(/^Git webhook Secret key/) as HTMLInputElement).value).toBe('custom-key')
   fireEvent.click(screen.getByRole('button', { name: 'Save configuration' }))
   await waitFor(() => expect(fetchMock).toHaveBeenCalled())
   const options = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1]
@@ -125,4 +125,21 @@ test('keeps the secret dialog open while creation is pending', async () => {
   expect(await screen.findByText('Backup unavailable')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
   expect((screen.getByLabelText('Source Secret') as HTMLSelectElement).value).toBe('git-auth')
+})
+
+
+test('configures and removes the Git webhook reference', async () => {
+  const fetchMock = vi.fn(async () => Response.json(build))
+  vi.stubGlobal('fetch', fetchMock)
+  const withoutTrigger = { ...build, spec: { ...spec, rebuild: undefined, onPush: undefined } }
+  show(true, withoutTrigger)
+  fireEvent.change(screen.getByLabelText('Git webhook Secret'), { target: { value: 'source' } })
+  fireEvent.change(screen.getByLabelText(/^Git webhook Secret key/), { target: { value: 'custom' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save configuration' }))
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+  expect(JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string).spec.gitWebhook).toEqual({ secretName: 'source', secretKey: 'custom' })
+  fireEvent.change(screen.getByLabelText('Git webhook Secret'), { target: { value: '' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save configuration' }))
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+  expect(JSON.parse((fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1].body as string).spec.gitWebhook).toBeUndefined()
 })
