@@ -204,8 +204,8 @@ export function formValuesToFunctionRequest(v: FunctionFormValues): FunctionRequ
 }
 
 const BUILD_OPTIONS = [
-  { value: 'auto', label: 'Automatic', hint: 'Builds when the Pool has a build image. Right for most functions.' },
-  { value: 'true', label: 'Build', hint: 'Installs dependencies or compiles the code. The Pool must have a build image.' },
+  { value: 'auto', label: 'Automatic', hint: 'Builds if the Pool supports it. Right for most functions.' },
+  { value: 'true', label: 'Build', hint: 'Installs dependencies or compiles the code. Not every Pool supports this.' },
   { value: 'false', label: 'No build', hint: 'Runs the code as it is in Git. For code with no dependencies and nothing to compile.' },
 ] as const
 
