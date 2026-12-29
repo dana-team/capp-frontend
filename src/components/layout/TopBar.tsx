@@ -151,10 +151,10 @@ export const TopBar: React.FC = () => {
 
   useEffect(() => {
     let active = true
-    backendFetch('/api/v1/version')
+    backendFetch('/healthz')
       .then((response) => response.json() as Promise<VersionResponse>)
-      .then((body) => { if (active && body.version) setBackendVersion(body.version) })
-      .catch(() => { if (active) setBackendVersion('unavailable') })
+      .then((body) => { if (active) setBackendVersion(typeof body.version === 'string' && body.version.trim() ? body.version : 'unknown') })
+      .catch(() => { if (active) setBackendVersion('unknown') })
     return () => { active = false }
   }, [])
 
@@ -424,7 +424,7 @@ export const TopBar: React.FC = () => {
                 <SectionLabel>Version</SectionLabel>
                 <div className="flex flex-col gap-1 text-xs text-text-muted">
                 <span className="whitespace-nowrap">UI v{packageJson.version}</span>
-                <span className="whitespace-nowrap">Backend {backendVersion ? `v${backendVersion}` : '…'}</span>
+                <span className="whitespace-nowrap">Backend {backendVersion ?? '…'}</span>
                 </div>
               </div>
             </div>
