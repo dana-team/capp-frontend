@@ -3,6 +3,7 @@
  * Env: MOCK_CFUNC=off leaves every cfunc route out, MOCK_CFUNC=pools leaves the
  * function routes out, like a backend with the feature turned off.
  */
+import { FUNCTION_METRICS, queryMetric } from './metrics';
 import { applyLabels, checkLabels, filterOf } from './labels';
 import type { ServerResponse } from 'node:http';
 import type {
@@ -376,6 +377,16 @@ export function registerCfuncRoutes({ route, send, error, hasNamespace }: CfuncD
           `${new Date(now - (12 - i) * 5_000).toISOString()} INFO request ${i + 1} served by ${fn.name}`),
       })),
     });
+  });
+  route('GET', `${FUNCTIONS}/:name/metrics`, (ctx) => {
+    if (found(ctx)) send(ctx.res, 200, { items: FUNCTION_METRICS });
+  });
+  route('GET', `${FUNCTIONS}/:name/metrics/:metric`, (ctx) => {
+    if (!found(ctx)) return;
+    const result = queryMetric(FUNCTION_METRICS, ctx.params.metric, ctx.query);
+    if (result.ok) return send(ctx.res, 200, result.body);
+    if (result.status === 404) return error(ctx.res, 404, 'NOT_FOUND', result.message);
+    bad(ctx.res, result.message);
   });
 }
 

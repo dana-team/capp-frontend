@@ -21,7 +21,7 @@ import type {
 } from '../src/api/namespaces';
 import { store, ConflictError, NotFoundError } from './store';
 import { ApiError, desiredStateMode, namespaceRef, type Kind, type OnDrift, type Ref, type Tracked } from './desired';
-import { listMetrics, queryMetric } from './metrics';
+import { CAPP_METRICS, queryMetric } from './metrics';
 import { streamLogs } from './logs';
 import { strategyError } from './rollouts';
 import { seedStore } from './seed';
@@ -672,12 +672,12 @@ route('POST', `${NS}/:namespace/drift/adopt`, ({ res, params }) => {
 
 route('GET', `${CAPP}/:name/metrics`, ({ res, params }) => {
   if (!store.getCapp(params.cluster, params.namespace, params.name)) return cappNotFound(res, params.name);
-  send(res, 200, { items: listMetrics() });
+  send(res, 200, { items: CAPP_METRICS });
 });
 
 route('GET', `${CAPP}/:name/metrics/:metric`, ({ res, params, query }) => {
   if (!store.getCapp(params.cluster, params.namespace, params.name)) return cappNotFound(res, params.name);
-  const result = queryMetric(params.metric, query);
+  const result = queryMetric(CAPP_METRICS, params.metric, query);
   if (result.ok) return send(res, 200, result.body);
   if (result.status === 404) return error(res, 404, 'NOT_FOUND', result.message);
   badRequest(res, result.message);

@@ -1,6 +1,6 @@
 /**
- * Per-Capp metrics for the mock backend. Mirrors GET .../capps/:name/metrics
- * and .../metrics/:metric: callers pick a configured metric by name and never
+ * Capp and Function metrics for the mock backend. Mirrors GET .../:name/metrics
+ * and .../:name/metrics/:metric: callers pick a configured metric by name and never
  * send PromQL.
  */
 const MAX_POINTS = 11_000
@@ -9,11 +9,11 @@ interface Metric {
   name: string
   description: string
   type: 'gauge' | 'counter' | 'histogram'
-  unit: string
+  unit?: string
   legends: string[]
 }
 
-const METRICS: Metric[] = [
+export const CAPP_METRICS: Metric[] = [
   {
     name: 'latency',
     description: 'Request duration measured by the queue-proxy',
@@ -37,9 +37,36 @@ const METRICS: Metric[] = [
   },
 ]
 
-export function listMetrics(): Metric[] {
-  return METRICS
-}
+/** Same names as the examples in capp-backend's config/config.yaml. */
+export const FUNCTION_METRICS: Metric[] = [
+  {
+    name: 'calls',
+    description: 'Function calls per second',
+    type: 'counter',
+    unit: 'requests/s',
+    legends: ['calls'],
+  },
+  {
+    name: 'errors',
+    description: 'Calls answered with status 400 or above, per second',
+    type: 'counter',
+    unit: 'requests/s',
+    legends: ['errors'],
+  },
+  {
+    name: 'latency',
+    description: 'Time until the function responds',
+    type: 'histogram',
+    unit: 'seconds',
+    legends: ['p50', 'p95'],
+  },
+  {
+    name: 'cold-starts',
+    description: 'Cold starts in the last 5 minutes',
+    type: 'counter',
+    legends: ['cold-starts'],
+  },
+]
 
 function parseTime(raw: string): number | undefined {
   const seconds = Number(raw)
@@ -62,15 +89,17 @@ function sampleValue(metric: string, legend: string, unix: number): number {
   if (metric === 'latency') {
     return legend === 'p95' ? 0.09 + 0.03 * Math.sin(minute / 3) : 0.035 + 0.008 * Math.sin(minute / 2)
   }
-  if (metric === 'throughput') return Math.max(0, 18 + 7 * Math.sin(minute / 4))
+  if (metric === 'throughput' || metric === 'calls') return Math.max(0, 18 + 7 * Math.sin(minute / 4))
   if (metric === 'autoscaling') return (legend === 'desired' ? 2 : 1) + (Math.floor(minute / 5) % 3)
+  if (metric === 'errors') return Math.max(0, 0.6 * Math.sin(minute / 7))
+  if (metric === 'cold-starts') return Math.floor(minute / 5) % 3
   return 1
 }
 
-export function queryMetric(name: string, params: URLSearchParams):
+export function queryMetric(metrics: Metric[], name: string, params: URLSearchParams):
   | { ok: true; body: unknown }
   | { ok: false; status: 400 | 404; message: string } {
-  const metric = METRICS.find((item) => item.name === name)
+  const metric = metrics.find((item) => item.name === name)
   if (!metric) return { ok: false, status: 404, message: `Metric "${name}" not found` }
 
   const startRaw = params.get('start') ?? ''

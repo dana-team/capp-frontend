@@ -1,23 +1,30 @@
 import { BackendApiError, backendClient, clusterBase, isAccessDenied } from '@/api/client'
-import type { MetricListResponse, MetricQueryResponse } from '@/types/metrics'
+import type { MetricListResponse, MetricQueryResponse, MetricTarget } from '@/types/metrics'
 
-function metricsPath(namespace: string, name: string): string {
-  return `${clusterBase()}/namespaces/${encodeURIComponent(namespace)}/capps/${encodeURIComponent(name)}/metrics`
+const COLLECTION: Record<MetricTarget['kind'], string> = {
+  Capp: 'capps',
+  Function: 'cfunc/functions',
 }
 
-/** Metrics are unavailable when access is denied or observability is disabled. */
+function metricsPath({ kind, namespace, name }: MetricTarget): string {
+  return `${clusterBase()}/namespaces/${encodeURIComponent(namespace)}/${COLLECTION[kind]}/${encodeURIComponent(name)}/metrics`
+}
+
+/**
+ * Metrics are unavailable when access is denied, when none are configured (501), or when
+ * the backend is older than the route (404).
+ */
 export function isMetricsUnavailable(error: unknown): boolean {
-  return isAccessDenied(error) || (error instanceof BackendApiError && error.status === 501)
+  return isAccessDenied(error) || (error instanceof BackendApiError && (error.status === 501 || error.status === 404))
 }
 
-export function listCappMetrics(namespace: string, name: string): Promise<MetricListResponse> {
-  return backendClient<MetricListResponse>(metricsPath(namespace, name))
+export function listMetrics(target: MetricTarget): Promise<MetricListResponse> {
+  return backendClient<MetricListResponse>(metricsPath(target))
 }
 
 /** Range query for one configured metric. start and end are Unix seconds; step is seconds. */
-export function queryCappMetricRange(
-  namespace: string,
-  name: string,
+export function queryMetricRange(
+  target: MetricTarget,
   metric: string,
   start: number,
   end: number,
@@ -29,6 +36,6 @@ export function queryCappMetricRange(
     step: String(step),
   })
   return backendClient<MetricQueryResponse>(
-    `${metricsPath(namespace, name)}/${encodeURIComponent(metric)}?${params.toString()}`,
+    `${metricsPath(target)}/${encodeURIComponent(metric)}?${params.toString()}`,
   )
 }

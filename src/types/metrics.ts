@@ -1,4 +1,14 @@
-/** One metric configured on the backend under resources.observability.metrics. */
+/** The object whose metrics are shown. */
+export interface MetricTarget {
+  kind: 'Capp' | 'Function'
+  namespace: string
+  name: string
+}
+
+/**
+ * One metric configured on the backend, under resources.observability.metrics for Capps
+ * and functionMetrics for Functions.
+ */
 export interface MetricInfo {
   name: string
   description?: string
@@ -26,7 +36,7 @@ export interface MetricSeriesResult {
   result: unknown
 }
 
-/** Returned by GET .../capps/:name/metrics/:metric. */
+/** Returned by GET .../:name/metrics/:metric. */
 export interface MetricQueryResponse extends MetricInfo {
   series: MetricSeriesResult[]
   warnings?: string[]
