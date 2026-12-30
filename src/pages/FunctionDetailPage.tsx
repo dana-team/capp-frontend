@@ -16,6 +16,7 @@ import { ConditionsSection, TileValue } from '@/components/cfunc/ConditionsSecti
 import { ConfirmDeleteDialog } from '@/components/cfunc/ConfirmDeleteDialog'
 import { FunctionLogsPanel } from '@/components/cfunc/FunctionLogsPanel'
 import { FunctionTestPanel } from '@/components/cfunc/FunctionTestPanel'
+import { MetricsSection } from '@/components/metrics/MetricsSection'
 import { FlavorLogo, flavorName } from '@/components/cfunc/FlavorLogo'
 import { SourceLogo, TriggerIcon, gitHost } from '@/components/cfunc/BrandMark'
 import { useDeleteFunction, useFunction, usePool, useUpdateFunction } from '@/hooks/useCfunc'
@@ -285,6 +286,8 @@ export const FunctionDetailPage: React.FC = () => {
               </p>
             )}
           </SectionSheet>
+
+          <MetricsSection kind="Function" namespace={namespace} name={name} />
 
           <FunctionLogsPanel namespace={namespace} name={name} />
 

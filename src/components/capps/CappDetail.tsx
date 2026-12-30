@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/CopyButton'
 import { ConditionsTable } from './ConditionsTable'
-import { CappMetrics } from './metrics/CappMetrics'
+import { MetricsSection } from '@/components/metrics/MetricsSection'
 import { CappLogs } from './CappLogs'
 import { RolloutStrip } from './rollout/RolloutStrip'
 import { RolloutStrategySection } from './rollout/RolloutStrategySection'
@@ -197,7 +197,7 @@ export const CappDetail: React.FC<CappDetailProps> = ({
         </StatTile>
       </StatBand>
 
-      <CappMetrics namespace={namespace} name={capp.name} />
+      <MetricsSection kind="Capp" namespace={namespace} name={capp.name} />
 
       <CappLogs namespace={namespace} name={capp.name} />
 

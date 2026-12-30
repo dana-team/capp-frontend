@@ -3,9 +3,9 @@ import { CircleNotchIcon } from '@phosphor-icons/react'
 import { isMetricsUnavailable } from '@/api/metrics'
 import { SectionSheet } from '@/components/layout/DetailParts'
 import { Button } from '@/components/ui/button'
-import { useCappMetricRange, useCappMetrics } from '@/hooks/useCappMetrics'
+import { useMetricRange, useMetrics } from '@/hooks/useMetrics'
 import MetricLineChart from './MetricLineChart'
-import type { MetricInfo } from '@/types/metrics'
+import type { MetricInfo, MetricTarget } from '@/types/metrics'
 import {
   METRIC_RANGES,
   type MetricRange,
@@ -14,12 +14,11 @@ import {
 } from '@/utils/metricSeries'
 
 const MetricChart: React.FC<{
-  namespace: string
-  name: string
+  target: MetricTarget
   metric: MetricInfo
   range: MetricRange
-}> = ({ namespace, name, metric, range }) => {
-  const result = useCappMetricRange(namespace, name, metric.name, range)
+}> = ({ target, metric, range }) => {
+  const result = useMetricRange(target, metric.name, range)
   const unit = metric.unit ?? ''
 
   const series = result.data ? seriesFromResponse(result.data) : []
@@ -66,7 +65,7 @@ const MetricChart: React.FC<{
 
 /**
  * Mounts a chart (its query, polling and render) only once it comes near the viewport,
- * so opening a Capp does not fetch or draw charts nobody has scrolled to.
+ * so opening a page does not fetch or draw charts nobody has scrolled to.
  */
 const WhenNearView: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const ref = useRef<HTMLDivElement>(null)
@@ -87,8 +86,9 @@ const WhenNearView: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   return <div ref={ref} className="h-[320px] rounded-lg border border-border-subtle" aria-hidden />
 }
 
-export const CappMetrics: React.FC<{ namespace: string; name: string }> = ({ namespace, name }) => {
-  const metrics = useCappMetrics(namespace, name)
+/** The metric charts of a Capp or Function. Hidden when the backend serves none. */
+export const MetricsSection: React.FC<MetricTarget> = (target) => {
+  const metrics = useMetrics(target)
   const [rangeId, setRangeId] = useState<MetricRange['id']>('1h')
   const range = METRIC_RANGES.find((item) => item.id === rangeId) ?? METRIC_RANGES[1]
 
@@ -100,7 +100,7 @@ export const CappMetrics: React.FC<{ namespace: string; name: string }> = ({ nam
   return (
     <SectionSheet title="Metrics" defaultOpen={false}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-text-secondary">Metrics for this Capp.</p>
+        <p className="text-sm text-text-secondary">Metrics for this {target.kind}.</p>
         <div className="flex gap-1" role="group" aria-label="Time range">
           {METRIC_RANGES.map((item) => (
             <Button
@@ -121,14 +121,14 @@ export const CappMetrics: React.FC<{ namespace: string; name: string }> = ({ nam
       )}
 
       {metrics.data && items.length === 0 && (
-        <p className="text-sm text-text-secondary">No metrics are configured for this Capp.</p>
+        <p className="text-sm text-text-secondary">No metrics are configured for this {target.kind}.</p>
       )}
 
       {items.length > 0 && (
         <div className="flex flex-col gap-4">
           {items.map((metric) => (
             <WhenNearView key={metric.name}>
-              <MetricChart namespace={namespace} name={name} metric={metric} range={range} />
+              <MetricChart target={target} metric={metric} range={range} />
             </WhenNearView>
           ))}
         </div>
