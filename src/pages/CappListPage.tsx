@@ -281,8 +281,6 @@ export const CappListPage: React.FC = () => {
         </StatTile>
       </StatBand>
 
-      <MissingSection kind="capps" missing={missing} showNamespace={!selectedNamespace} />
-
       <Sheet>
         {/* Toolbar */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border-subtle px-4 py-3">
@@ -504,6 +502,8 @@ export const CappListPage: React.FC = () => {
           />
         )}
       </Sheet>
+
+      <MissingSection kind="capps" missing={missing} showNamespace={!selectedNamespace} />
 
       <AlertDialog
         open={!!deleteTarget}

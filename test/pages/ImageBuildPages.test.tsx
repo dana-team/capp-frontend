@@ -45,7 +45,7 @@ test('detail links keep their namespace when the selected namespace changes', as
   client.clear()
 })
 
-test('an empty list still shows missing resources and their drift', async () => {
+test('an empty list still shows missing resources and restore actions', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({
     items: [],
     missing: [{ name: 'removed-build', namespace: 'team-a', drift: { state: 'missing' } }],
@@ -57,7 +57,9 @@ test('an empty list still shows missing resources and their drift', async () => 
   expect(await screen.findByText('No ImageBuilds in this namespace.')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: /Deleted from cluster/ }))
   expect(screen.getByText('removed-build')).toBeTruthy()
-  expect(screen.getByText('Deleted from cluster', { selector: '[title]' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Restore' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Forget' })).toBeTruthy()
+  expect(screen.queryByText('Deleted from cluster', { selector: '[title]' })).toBeNull()
   client.clear()
 })
 
