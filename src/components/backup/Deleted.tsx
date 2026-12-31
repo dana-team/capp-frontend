@@ -153,10 +153,10 @@ export const MissingSection: React.FC<{ kind: DriftKind; missing?: DriftMissing[
   if (!missing?.length) return null
   const noun = NOUN[kind]
   return (
-    <SectionSheet title={deletedTitle} aside={`${missing.length} with a backup`}>
-      <p className="mb-3 text-sm text-text-secondary">
+    <SectionSheet title={deletedTitle} aside={`${missing.length} with a backup`} defaultOpen={false}>
+      <p className="mb-3 text-sm text-text-muted">
         {missing.length === 1 ? `This ${noun} was` : `These ${noun}s were`} deleted from the cluster outside the
-        console. The backup is kept: restore to create it again, or forget it.
+        console. Restore an item to recreate it, or forget it to archive its backup and remove it from this list.
       </p>
       <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle">
         {missing.map((m) => (

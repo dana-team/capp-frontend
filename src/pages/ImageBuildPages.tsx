@@ -103,9 +103,9 @@ function ImageBuildConfiguration({ spec, webhookUrl }: { spec: Record<string, un
   </div>
 }
 
-function DriftDetails({ drift }: { drift?: Drift }) {
+function DriftDetails({ drift, showBadge = true }: { drift?: Drift; showBadge?: boolean }) {
   if (!drift) return null
-  return <div className="space-y-2"><BackupBadge drift={drift} />{drift.fields?.map((field) => <div key={field.path} className="text-sm"><strong>{field.path}</strong><div>Desired: <Value value={field.desired} /></div><div>Live: <Value value={field.live} /></div></div>)}</div>
+  return <div className="space-y-2">{showBadge && <BackupBadge drift={drift} />}{drift.fields?.map((field) => <div key={field.path} className="text-sm"><strong>{field.path}</strong><div>Desired: <Value value={field.desired} /></div><div>Live: <Value value={field.live} /></div></div>)}</div>
 }
 
 export function ImageBuildListPage() {
@@ -232,7 +232,7 @@ export function ImageBuildListPage() {
         <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle">
           {missing.map((item) => <li key={`${item.namespace}/${item.name}`} className="flex flex-wrap items-start justify-between gap-3 px-3 py-3">
             <div className="min-w-0"><div className="font-mono text-sm text-text">{item.name}</div>{allMode && <div className="mt-0.5 text-xs text-text-muted">{item.namespace}</div>}</div>
-            <div className="space-y-2"><DriftDetails drift={item.drift} /><RestoreActions restores="The ImageBuild is recreated with its backed-up configuration." resolve={async (action) => {
+            <div className="space-y-2"><DriftDetails drift={item.drift} showBadge={false} /><RestoreActions restores="The ImageBuild is recreated with its backed-up configuration." resolve={async (action) => {
               try {
                 return await resolveDrift('imagebuilds', action, item.namespace, item.name, { generation: item.drift.generation ?? 0 })
               } finally {

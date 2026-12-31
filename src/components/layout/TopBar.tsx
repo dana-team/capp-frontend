@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { m } from 'motion/react'
 import {
   SignOutIcon, ShippingContainerIcon, HammerIcon, DownloadSimpleIcon,
@@ -224,11 +224,15 @@ export const TopBar: React.FC = () => {
           onBlur={(event) => {
             if (!event.currentTarget.parentElement?.contains(event.relatedTarget as Node | null)) namespacePanel.setOpen(false)
           }}
+          onMouseDown={(event) => {
+            // Keep the search focused until Safari dispatches the option click.
+            if ((event.target as Element).closest('button')) event.preventDefault()
+          }}
         >
           <input
             autoFocus
             aria-label="Search namespaces"
-            placeholder="Search namespaces…"
+            placeholder="Search…"
             value={namespaceSearch}
             onChange={(event) => setNamespaceSearch(event.target.value)}
             className="mb-1 w-full rounded border border-border bg-card px-2 py-1.5 text-sm text-text outline-none focus:border-primary"
@@ -329,12 +333,12 @@ export const TopBar: React.FC = () => {
       'w-[calc(100vw-32px)] sm:w-[calc(100vw-64px)]',
     )}>
       {/* Brand */}
-      <div className="flex min-w-0 shrink-0 items-center gap-2.5">
+      <Link to="/capps" aria-label="Run Container Service home" className="flex min-w-0 shrink-0 items-center gap-2.5 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
         <Seal />
         <span className="font-sans text-[13px] font-semibold leading-[1.1] text-text">
           {wide ? <>Run Container<br />Service</> : <span className="hidden sm:inline">Run Container Service</span>}
         </span>
-      </div>
+      </Link>
 
       {/* Nav */}
       <nav className="flex items-center gap-0.5" aria-label="Primary">
@@ -344,7 +348,7 @@ export const TopBar: React.FC = () => {
             to={cfunc && !features.functions ? '/pools' : to}
             aria-label={label}
             className={({ isActive }) => cn(
-              'group relative flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13px] transition-colors duration-150',
+              'group relative flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13px] transition-colors duration-150 hover:bg-primary/15',
               isActive || (cfunc && onCfuncPage) ? 'font-medium text-text' : 'text-text-secondary hover:text-text'
             )}
           >
